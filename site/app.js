@@ -1,0 +1,703 @@
+/* Arjuna PCM Simulation — standalone, play-first.
+   Original code, art and character. Physics checked against known answers.
+   Design principles (inspired by PhET, not copied): picture-tile home per sim,
+   no instructions first, drag objects directly, chunky controls on the right,
+   linked vectors / graphs / numbers, old results persist for comparison. */
+'use strict';
+/* ---------- pure calculations — testable, no DOM ---------- */
+const ArjunaCalc = {
+  projectile(u, deg, g) {
+    const th = deg * Math.PI / 180;
+    return { R: u*u*Math.sin(2*th)/g, H: u*u*Math.sin(th)**2/(2*g), T: 2*u*Math.sin(th)/g };
+  },
+  pendulumPeriod(L, g) { return 2*Math.PI*Math.sqrt(L/g); },
+  ohms(V, R) { const I = V/R; return { I, P: V*I }; },
+  lens(f, u) { // u = object distance (cm, positive), f = focal length (cm)
+    const v = 1 / (1/f - 1/u); // >0 real (right), <0 virtual (left)
+    return { v, m: -v/u };
+  },
+  ph(h) { return -Math.log10(h); },
+  titrationPH(acidVol_ml, acidM, baseVol_ml, baseM) {
+    const a = acidVol_ml/1000*acidM, b = baseVol_ml/1000*baseM;
+    const tot = (acidVol_ml+baseVol_ml)/1000;
+    if (Math.abs(a-b) < 1e-12) return 7;
+    if (a > b) return -Math.log10((a-b)/tot);
+    return 14 + Math.log10((b-a)/tot);
+  },
+  quadratic(a, b, c) {
+    const d = b*b - 4*a*c, vx = -b/(2*a), vy = a*vx*vx + b*vx + c;
+    const roots = d < 0 ? [] : d === 0 ? [vx] : [(-b-Math.sqrt(d))/(2*a), (-b+Math.sqrt(d))/(2*a)];
+    return { d, vx, vy, roots };
+  },
+  unitCircle(deg) { const r = deg*Math.PI/180; return { sin: Math.sin(r), cos: Math.cos(r), tan: Math.tan(r) }; }
+};
+if (typeof globalThis !== 'undefined') globalThis.ArjunaCalc = ArjunaCalc;
+
+/* ---------- game: points, levels, streaks, badges ---------- */
+const Game = {
+  load() {
+    try { return JSON.parse(localStorage.getItem('arjun-game-v1')) || { score: 0, streak: 0, badges: [] }; }
+    catch (e) { return { score: 0, streak: 0, badges: [] }; }
+  },
+  save(s) { try { localStorage.setItem('arjun-game-v1', JSON.stringify(s)); } catch (e) {} },
+  state: null,
+  level() { return Math.floor(this.state.score / 200) + 1; },
+  award(simId, label) {
+    const s = this.state;
+    if (!s.badges.includes(simId)) s.badges.push(simId);
+    s.score += 50; s.streak += 1; this.save(s); this.render();
+    return s;
+  },
+  miss() { const s = this.state; s.streak = 0; this.save(s); this.render(); },
+  render() {
+    const s = this.state; if (!s) return;
+    const set = (id, v) => { const el = document.getElementById(id); if (el) el.textContent = v; };
+    set('score', s.score); set('level', this.level()); set('streak', s.streak);
+    const b = document.getElementById('badges');
+    if (b) b.textContent = s.badges.length ? s.badges.map(x => '🏅 ' + x).join('  ') : 'None yet — win your first challenge!';
+  }
+};
+
+/* ---------- sim catalogue ---------- */
+const SIMS = [
+  { id:'projectile', title:'Projectile Motion', subject:'physics', grade:'Class 11 · JEE',
+    blurb:'Blast a pumpkin out of a cannon and hit the target. Change the angle and speed — the arc, the vectors and the numbers all follow.',
+    challenge:'Hit the target exactly: land within 1.0 m of the flag.', tip:'Drag the cannon barrel to aim. Fire once, watch the old arc stay — then change just ONE thing and fire again.',
+    modes:[{k:'intro',label:'Intro',desc:'Just you, the cannon and the target.'},{k:'vectors',label:'Vectors',desc:'Velocity and gravity arrows on the pumpkin.'},{k:'drag',label:'Drag',desc:'Air resistance slows the pumpkin down.'}] },
+  { id:'pendulum', title:'Pendulum Lab', subject:'physics', grade:'Class 11',
+    blurb:'Drag the bob, let go, and watch it swing. Length, gravity and friction decide the period — and the energy bars trade places.',
+    challenge:'Make the period exactly 2.0 s (within 0.05 s) by choosing the right length.', tip:'Drag the blue bob sideways and let go. Longer string = slower swing. Try the Energy mode to see KE and PE swap.',
+    modes:[{k:'intro',label:'Intro',desc:'Swing and time it.'},{k:'energy',label:'Energy',desc:'Live KE / PE / thermal bars.'},{k:'lab',label:'Lab',desc:'Ruler, stopwatch and period trace.'}] },
+  { id:'ohms', title:'Ohm’s Law Circuit', subject:'physics', grade:'Class 10 · JEE',
+    blurb:'Wire a battery, a resistor and a bulb. Turn the voltage up and watch the electrons run faster and the bulb glow brighter.',
+    challenge:'Get exactly 2.0 A through the circuit.', tip:'Drag the battery to change voltage, drag the resistor to change resistance. The dots ARE the current — faster dots, bigger current.',
+    modes:[{k:'intro',label:'Intro',desc:'Build the circuit.'},{k:'lab',label:'Lab',desc:'Ammeter, voltmeter and power readout.'}] },
+  { id:'lens', title:'Lens & Ray Diagrams', subject:'physics', grade:'Class 10 · 12',
+    blurb:'Drag the candle in front of a lens and watch its image form, flip and grow. The rays draw themselves.',
+    challenge:'Make a real image exactly twice as tall as the object (|m| = 2).', tip:'Drag the candle left and right. When the image goes virtual, it jumps to your side of the lens — upright!',
+    modes:[{k:'intro',label:'Intro',desc:'One lens, one candle.'},{k:'lab',label:'Lab',desc:'Ruler, focal points and the lens formula.'}] },
+  { id:'titration', title:'pH Explorer & Titration', subject:'chemistry', grade:'Class 11 · JEE',
+    blurb:'Drip base into acid and watch the pH meter climb — slowly, then all at once at the equivalence point. Find it.',
+    challenge:'Stop at the equivalence point: 20.0 mL of base, pH 7.', tip:'Add base 1 mL at a time near the jump. The curve is flat, flat, flat — then it leaps.',
+    modes:[{k:'intro',label:'Intro',desc:'Explore pH with the slider.'},{k:'lab',label:'Titration Lab',desc:'Burette, flask and the pH curve.'}] },
+  { id:'quadratic', title:'Quadratic Explorer', subject:'maths', grade:'Class 10 · 11',
+    blurb:'Bend a parabola with your fingers on the sliders. Roots, vertex and discriminant move with it — no algebra first, play first.',
+    challenge:'Make both roots exactly −2 and 3.', tip:'Drag a — the parabola flips. Drag c — it slides up and down. Watch the roots appear and vanish.',
+    modes:[{k:'intro',label:'Intro',desc:'Play with the curve.'},{k:'lab',label:'Lab',desc:'Roots, vertex and discriminant.'}] },
+  { id:'unitcircle', title:'Unit Circle', subject:'maths', grade:'Class 11',
+    blurb:'Drag the point around the circle and watch sin, cos and tan grow and shrink — the waves draw themselves as you go.',
+    challenge:'Find an angle where sin θ = cos θ (within 0.01).', tip:'Drag the point on the circle. At 45° the two bars are exactly the same height. Why?',
+    modes:[{k:'intro',label:'Intro',desc:'Drag the point.'},{k:'lab',label:'Lab',desc:'Sine and cosine waves.'}] }
+];
+const SUBJ = { physics:{label:'Physics', cls:'phys'}, chemistry:{label:'Chemistry', cls:'chem'}, maths:{label:'Maths', cls:'math'} };
+
+/* ---------- tiny helpers ---------- */
+const $ = s => document.querySelector(s);
+const canvas = () => document.getElementById('canvas');
+const ctxOf = () => canvas().getContext('2d');
+function el(tag, cls, html) { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; }
+function fmt(n, d) { return Number(n).toFixed(d === undefined ? 2 : d); }
+function confetti(c, x, y) {
+  const parts = [];
+  for (let i = 0; i < 70; i++) parts.push({ x, y, vx: (Math.random()-.5)*7, vy: -Math.random()*7-2, col: ['#c2410c','#3949ab','#0f766e','#b45309','#2e7d32'][i%5], r: 3+Math.random()*4, life: 60+Math.random()*30 });
+  let frame = 0;
+  (function tick() {
+    if (frame++ > 95) return;
+    parts.forEach(p => { p.x += p.vx; p.y += p.vy; p.vy += .25; p.life--; });
+    c.save();
+    parts.forEach(p => { if (p.life > 0) { c.fillStyle = p.col; c.beginPath(); c.arc(p.x, p.y, p.r, 0, 7); c.fill(); } });
+    c.restore();
+    requestAnimationFrame(tick);
+  })();
+}
+function win(sim, msg) {
+  const s = Game.award(sim.id, sim.title);
+  const wb = document.getElementById('winbox');
+  wb.innerHTML = '🎉 ' + msg + ' <b>+50 points!</b> Streak: ' + s.streak + ' · Level ' + Game.level() + ' · Badge earned: 🏅 ' + sim.title;
+  wb.classList.add('show');
+  const c = ctxOf(); if (c) confetti(c, 360, 120);
+  const tip = document.getElementById('arjun-tip');
+  if (tip) tip.textContent = 'YES! You did it! ' + msg + ' I knew you would. Try another sim and keep the streak alive!';
+}
+
+/* ---------- library / home ---------- */
+function thumbSVG(sim) {
+  const scenes = {
+    projectile: '<rect width="300" height="120" fill="#7ec8f7"/><rect y="96" width="300" height="24" fill="#4caf50"/><circle cx="60" cy="60" r="16" fill="#c2410c"/><path d="M60 60 L120 30" stroke="#26221a" stroke-width="6"/><path d="M75 88 Q150 10 240 88" stroke="#3949ab" stroke-width="3" fill="none" stroke-dasharray="5 4"/><circle cx="240" cy="88" r="7" fill="#ff9800"/>',
+    pendulum: '<rect width="300" height="120" fill="#fffdf4"/><line x1="150" y1="10" x2="150" y2="70" stroke="#26221a" stroke-width="3"/><circle cx="150" cy="80" r="16" fill="#3949ab" stroke="#26221a" stroke-width="2"/><rect x="18" y="10" width="14" height="100" fill="#ffd54f" stroke="#26221a"/>',
+    ohms: '<rect width="300" height="120" fill="#fffdf4"/><rect x="40" y="30" width="220" height="60" fill="none" stroke="#26221a" stroke-width="4"/><rect x="130" y="22" width="40" height="16" fill="#c2410c"/><circle cx="240" cy="60" r="14" fill="#ffd54f" stroke="#26221a" stroke-width="2"/>',
+    lens: '<rect width="300" height="120" fill="#eef4ff"/><ellipse cx="150" cy="60" rx="10" ry="44" fill="#bfe3ff" stroke="#3949ab" stroke-width="2"/><path d="M60 88 L60 44 M60 88 L54 88 M60 44 L66 44" stroke="#c2410c" stroke-width="4"/><path d="M240 88 L240 76" stroke="#3949ab" stroke-width="4"/>',
+    titration: '<rect width="300" height="120" fill="#fffdf4"/><path d="M120 30 h60 v30 l-18 40 h-24 l-18 -40 z" fill="#f48fb1" stroke="#26221a" stroke-width="2"/><rect x="140" y="8" width="20" height="26" fill="#bfe3ff" stroke="#26221a"/>',
+    quadratic: '<rect width="300" height="120" fill="#fffdf4"/><path d="M40 20 Q150 110 260 20" stroke="#b45309" stroke-width="4" fill="none"/><line x1="150" y1="8" x2="150" y2="112" stroke="#ddd" stroke-width="1"/><line x1="20" y1="60" x2="280" y2="60" stroke="#ddd" stroke-width="1"/>',
+    unitcircle: '<rect width="300" height="120" fill="#fffdf4"/><circle cx="150" cy="60" r="46" fill="none" stroke="#b45309" stroke-width="3"/><line x1="150" y1="60" x2="182" y2="20" stroke="#3949ab" stroke-width="3"/><circle cx="182" cy="20" r="6" fill="#c2410c"/>'
+  };
+  return '<svg viewBox="0 0 300 120" preserveAspectRatio="xMidYMid slice" aria-hidden="true">' + (scenes[sim.id] || '') + '</svg>';
+}
+function renderLibrary(filter, q) {
+  const grid = document.getElementById('library'); grid.innerHTML = '';
+  SIMS.filter(s => (filter === 'all' || s.subject === filter) && (!q || (s.title + ' ' + s.blurb).toLowerCase().includes(q)))
+    .forEach(s => {
+      const card = el('article', 'card');
+      card.innerHTML = '<div class="thumb">' + thumbSVG(s) + '</div><div class="card-body">' +
+        '<span class="tag ' + SUBJ[s.subject].cls + '">' + SUBJ[s.subject].label + ' · ' + s.grade + '</span>' +
+        '<h3>' + s.title + '</h3><p>' + s.blurb + '</p>' +
+        '<a class="open-btn" href="#/' + s.id + '">▶ Run</a></div>';
+      grid.appendChild(card);
+    });
+  if (!grid.children.length) grid.innerHTML = '<p>No sims match that search. Try “cannon”, “pH” or “circle”.</p>';
+}
+
+/* ---------- router & sim shell ---------- */
+let current = null, raf = null;
+function stopLoop() { if (raf) cancelAnimationFrame(raf); raf = null; }
+function route() {
+  stopLoop();
+  const hash = location.hash || '#/';
+  const id = hash.replace('#/', '').replace('#', '');
+  const sim = SIMS.find(s => s.id === id);
+  document.getElementById('view-home').hidden = !!sim;
+  document.getElementById('view-sim').hidden = !sim;
+  if (!sim) { current = null; return; }
+  openSim(sim);
+}
+function sliderRow(label, min, max, step, val, unit, oninput) {
+  const d = el('div', 'ctl');
+  d.innerHTML = '<label><span>' + label + '</span><output>' + val + ' ' + unit + '</output></label>' +
+    '<input type="range" min="' + min + '" max="' + max + '" step="' + step + '" value="' + val + '">';
+  const inp = d.querySelector('input'), out = d.querySelector('output');
+  inp.addEventListener('input', () => { out.textContent = inp.value + ' ' + unit; oninput(parseFloat(inp.value)); });
+  return d;
+}
+function checkRow(label, checked, onchg) {
+  const d = el('div', 'ctl');
+  d.innerHTML = '<label style="justify-content:flex-start;gap:8px"><input type="checkbox"' + (checked ? ' checked' : '') + '> ' + label + '</label>';
+  d.querySelector('input').addEventListener('change', e => onchg(e.target.checked));
+  return d;
+}
+function setReadouts(list) {
+  const box = document.getElementById('readouts'); box.innerHTML = '';
+  list.forEach(r => {
+    const d = el('div', 'readout');
+    d.innerHTML = '<div class="k">' + r[0] + '</div><div class="v">' + r[1] + ' <span class="u">' + (r[2] || '') + '</span></div>';
+    box.appendChild(d);
+  });
+}
+function setTheory(html) { document.getElementById('theory').innerHTML = html; }
+function setTip(t) { const e = document.getElementById('arjun-tip'); if (e) e.textContent = t; }
+function modeTiles(sim, start) {
+  // PhET-style: big picture tiles, no instructions first — tap one, drop into play.
+  const stage = document.querySelector('.stage');
+  let overlay = document.getElementById('mode-overlay');
+  if (overlay) overlay.remove();
+  overlay = el('div', '');
+  overlay.id = 'mode-overlay';
+  overlay.style.cssText = 'display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-bottom:10px';
+  sim.modes.forEach(m => {
+    const b = el('button', 'ghost-btn');
+    b.style.cssText = 'padding:16px 10px;font-size:16px;text-align:left';
+    b.innerHTML = '<b style="font-family:Georgia,serif;font-size:18px;display:block">' + m.label + '</b><span style="font-weight:400;font-size:13px;color:var(--ink-soft)">' + m.desc + '</span>';
+    b.addEventListener('click', () => { overlay.remove(); start(m.k); });
+    overlay.appendChild(b);
+  });
+  stage.insertBefore(overlay, stage.firstChild);
+}
+function openSim(sim) {
+  current = sim;
+  document.getElementById('sim-title').textContent = sim.title;
+  document.getElementById('sim-sub').textContent = SUBJ[sim.subject].label + ' · ' + sim.grade + ' · ' + sim.blurb;
+  document.getElementById('challenge-text').textContent = sim.challenge;
+  document.getElementById('winbox').classList.remove('show');
+  document.getElementById('winbox').textContent = '';
+  document.getElementById('controls').innerHTML = '';
+  setTip(sim.tip);
+  const old = document.getElementById('mode-overlay'); if (old) old.remove();
+  document.getElementById('btn-play').textContent = '▶ Play';
+  SIM_BUILDERS[sim.id](sim);
+}
+
+/* ---------- PROJECTILE ---------- */
+function buildProjectile(sim) {
+  const st = { u: 25, ang: 45, g: 9.8, target: 64, drag: false, vectors: false, shots: [], ball: null, t: 0, playing: false, flash: 0 };
+  const W = 720, H = 420, ground = 360, ox = 70, oy = ground;
+  const scale = () => Math.min(6.2, (W - 140) / Math.max(ArjunaCalc.projectile(st.u, st.ang, st.g).R, st.target + 8, 30));
+  function fire() {
+    const p = ArjunaCalc.projectile(st.u, st.ang, st.g);
+    st.ball = { x: 0, y: 0, vx: st.u * Math.cos(st.ang * Math.PI / 180), vy: st.u * Math.sin(st.ang * Math.PI / 180), trail: [] };
+    st.t = 0; st.playing = true; st.flash = 6;
+    document.getElementById('btn-play').textContent = '⏸ Pause';
+  }
+  function draw() {
+    const c = ctxOf(), s = scale();
+    // sky + ground, PhET-bright flat scene
+    c.fillStyle = '#7ec8f7'; c.fillRect(0, 0, W, 300);
+    c.fillStyle = '#fff'; c.beginPath(); c.arc(600, 60, 26, 0, 7); c.fill();
+    c.fillStyle = '#4caf50'; c.fillRect(0, ground, W, H - ground);
+    c.fillStyle = '#388e3c'; c.fillRect(0, ground, W, 6);
+    // distance ruler
+    c.fillStyle = '#26221a'; c.font = '12px sans-serif';
+    for (let m = 0; m <= 90; m += 10) { const x = ox + m * s; c.fillRect(x, ground, 1, 8); c.fillText(m + ' m', x - 10, ground + 22); }
+    // target: red-white rings + flag
+    const tx = ox + st.target * s;
+    c.fillStyle = '#fff'; c.beginPath(); c.arc(tx, ground - 4, 16, 0, 7); c.fill();
+    c.fillStyle = '#d32f2f'; c.beginPath(); c.arc(tx, ground - 4, 11, 0, 7); c.fill();
+    c.fillStyle = '#fff'; c.beginPath(); c.arc(tx, ground - 4, 5, 0, 7); c.fill();
+    c.strokeStyle = '#26221a'; c.beginPath(); c.moveTo(tx + 16, ground - 4); c.lineTo(tx + 16, ground - 42); c.stroke();
+    c.fillStyle = '#c2410c'; c.fillRect(tx + 16, ground - 42, 22, 14); c.fillStyle = '#fff'; c.font = 'bold 10px sans-serif'; c.fillText('TARGET', tx + 18, ground - 32);
+    // scale man next to target
+    c.strokeStyle = '#26221a'; c.lineWidth = 2;
+    c.beginPath(); c.arc(tx + 44, ground - 34, 5, 0, 7); c.stroke();
+    c.beginPath(); c.moveTo(tx + 44, ground - 29); c.lineTo(tx + 44, ground - 12); c.moveTo(tx + 44, ground - 24); c.lineTo(tx + 36, ground - 18); c.moveTo(tx + 44, ground - 24); c.lineTo(tx + 52, ground - 18); c.moveTo(tx + 44, ground - 12); c.lineTo(tx + 38, ground); c.moveTo(tx + 44, ground - 12); c.lineTo(tx + 50, ground); c.stroke();
+    c.fillStyle = '#ff7043'; c.fillRect(tx + 39, ground - 26, 10, 8); // orange shorts
+    // old arcs persist for comparison
+    st.shots.forEach(sh => {
+      c.strokeStyle = 'rgba(57,73,171,.45)'; c.setLineDash([4, 4]); c.beginPath();
+      sh.forEach((p, i) => { const x = ox + p[0] * s, y = oy - p[1] * s; i ? c.lineTo(x, y) : c.moveTo(x, y); });
+      c.stroke(); c.setLineDash([]);
+      const last = sh[sh.length - 1]; c.fillStyle = '#ff9800'; c.beginPath(); c.arc(ox + last[0] * s, oy - last[1] * s, 5, 0, 7); c.fill();
+    });
+    // cannon on pedestal, draggable barrel
+    const th = st.ang * Math.PI / 180;
+    c.fillStyle = '#8d6e63'; c.fillRect(ox - 26, ground - 8, 52, 10);
+    c.save(); c.translate(ox, oy - 14); c.rotate(-th);
+    c.fillStyle = '#d32f2f'; c.fillRect(0, -11, 52, 22); c.fillStyle = '#7f0000'; c.fillRect(44, -13, 10, 26);
+    c.restore();
+    c.fillStyle = '#26221a'; c.beginPath(); c.arc(ox, oy - 14, 9, 0, 7); c.fill();
+    // grey angle arc
+    c.strokeStyle = '#616161'; c.lineWidth = 2; c.beginPath(); c.arc(ox, oy - 14, 58, -th, 0); c.stroke();
+    c.fillStyle = '#26221a'; c.font = 'bold 13px sans-serif'; c.fillText(st.ang + '°', ox + 62, oy - 34);
+    if (st.flash > 0) { c.fillStyle = '#ffeb3b'; c.beginPath(); c.arc(ox + Math.cos(th) * 62, oy - 14 - Math.sin(th) * 62, 14 + st.flash, 0, 7); c.fill(); st.flash--; }
+    // ball + trail + vectors
+    if (st.ball) {
+      const b = st.ball;
+      c.strokeStyle = '#3949ab'; c.setLineDash([3, 4]); c.beginPath();
+      b.trail.forEach((p, i) => { const x = ox + p[0] * s, y = oy - p[1] * s; i ? c.lineTo(x, y) : c.moveTo(x, y); });
+      c.stroke(); c.setLineDash([]);
+      const bx = ox + b.x * s, by = oy - b.y * s;
+      if (st.vectors) {
+        const vx = b.vx, vy = b.vy, vm = Math.hypot(vx, vy) || 1;
+        c.strokeStyle = '#2e7d32'; c.lineWidth = 3; c.beginPath(); c.moveTo(bx, by); c.lineTo(bx + vx / vm * 46, by - vy / vm * 46); c.stroke();
+        c.strokeStyle = '#b3261e'; c.beginPath(); c.moveTo(bx, by); c.lineTo(bx, by + 34); c.stroke();
+        c.fillStyle = '#2e7d32'; c.font = '12px sans-serif'; c.fillText('v', bx + vx / vm * 50, by - vy / vm * 50);
+      }
+      c.fillStyle = '#ff9800'; c.beginPath(); c.arc(bx, by, 9, 0, 7); c.fill(); c.strokeStyle = '#7a4a00'; c.stroke();
+    }
+    const p = ArjunaCalc.projectile(st.u, st.ang, st.g);
+    setReadouts([['Range', fmt(p.R), 'm'], ['Max height', fmt(p.H), 'm'], ['Flight time', fmt(p.T), 's'], ['Target', fmt(st.target), 'm']]);
+  }
+  function step() {
+    if (!st.playing) return;
+    const dt = 1 / 60, b = st.ball; if (!b) return;
+    let ax = 0, ay = -st.g;
+    if (st.drag) { const k = 0.02, sp = Math.hypot(b.vx, b.vy); ax = -k * sp * b.vx; ay = -st.g - k * sp * b.vy; }
+    b.vx += ax * dt; b.vy += ay * dt; b.x += b.vx * dt; b.y += b.vy * dt; st.t += dt;
+    b.trail.push([b.x, Math.max(0, b.y)]);
+    if (b.y <= 0) {
+      b.y = 0; st.playing = false;
+      document.getElementById('btn-play').textContent = '▶ Fire again';
+      st.shots.push(b.trail.slice());
+      const land = b.x, hit = Math.abs(land - st.target) <= 1;
+      if (hit) win(sim, 'Bullseye! The pumpkin landed ' + fmt(land) + ' m — right on the target.');
+      else { Game.miss(); setTip(Math.abs(land - st.target) < 6 ? 'So close — ' + fmt(land) + ' m! Nudge the speed a little and fire again.' : 'It landed at ' + fmt(land) + ' m. The target is at ' + fmt(st.target) + ' m — change the angle or speed.'); }
+    }
+  }
+  function loop() { step(); draw(); if (current === sim) raf = requestAnimationFrame(loop); }
+  const ctl = document.getElementById('controls');
+  ctl.appendChild(sliderRow('Launch angle', 5, 85, 1, st.ang, '°', v => { st.ang = v; }));
+  ctl.appendChild(sliderRow('Initial speed', 5, 40, 1, st.u, 'm/s', v => { st.u = v; }));
+  ctl.appendChild(sliderRow('Gravity', 1.6, 25, 0.1, st.g, 'm/s²', v => { st.g = v; }));
+  ctl.appendChild(sliderRow('Target distance', 20, 90, 1, st.target, 'm', v => { st.target = v; }));
+  ctl.appendChild(checkRow('Show velocity & gravity vectors', false, v => { st.vectors = v; }));
+  ctl.appendChild(checkRow('Air resistance (Drag mode)', false, v => { st.drag = v; }));
+  document.getElementById('btn-play').onclick = () => { if (st.playing) { st.playing = false; document.getElementById('btn-play').textContent = '▶ Resume'; } else fire(); };
+  document.getElementById('btn-reset').onclick = () => { st.shots = []; st.ball = null; st.playing = false; document.getElementById('btn-play').textContent = '▶ Fire'; document.getElementById('winbox').classList.remove('show'); setTip(sim.tip); };
+  document.getElementById('btn-challenge').onclick = () => { setTip('Challenge: land within 1.0 m of the flag at ' + fmt(st.target) + ' m. Hint: 45° gives the longest range — for a shorter target, lower the speed.'); };
+  // drag the cannon barrel to aim
+  canvas().onpointerdown = e => {
+    const r = canvas().getBoundingClientRect(), x = (e.clientX - r.left) * 720 / r.width, y = (e.clientY - r.top) * 420 / r.height;
+    const dx = x - ox, dy = (oy - 14) - y;
+    if (Math.hypot(dx, dy) < 90) {
+      const move = ev => { const mx = (ev.clientX - r.left) * 720 / r.width, my = (ev.clientY - r.top) * 420 / r.height; st.ang = Math.max(5, Math.min(85, Math.round(Math.atan2((oy - 14) - my, mx - ox) * 180 / Math.PI))); const inp = ctl.querySelectorAll('input[type=range]')[0]; inp.value = st.ang; inp.dispatchEvent(new Event('input')); };
+      const up = () => { removeEventListener('pointermove', move); removeEventListener('pointerup', up); };
+      addEventListener('pointermove', move); addEventListener('pointerup', up);
+    }
+  };
+  setTheory('<details open><summary>Theory — in one breath</summary><p>Horizontal and vertical motion are independent. Range <code>R = u²·sin2θ / g</code>, height <code>H = u²·sin²θ / 2g</code>, time <code>T = 2u·sinθ / g</code>. 45° gives maximum range (no air). Drag mode adds air resistance, so the arc is no longer a perfect parabola.</p></details><details><summary>Check it yourself</summary><p>u = 25 m/s, θ = 45°, g = 9.8 → R = 63.78 m, H = 15.94 m, T = 3.61 s.</p></details>');
+  modeTiles(sim, mode => { if (mode === 'vectors') st.vectors = true; if (mode === 'drag') st.drag = true; setTip(sim.tip); loop(); });
+  draw();
+}
+
+/* ---------- PENDULUM ---------- */
+function buildPendulum(sim) {
+  const st = { L: 1.0, g: 9.8, th: 0.6, w: 0, playing: false, mode: 'intro', trace: [], t: 0, friction: false };
+  const W = 720, H = 420, px = 360, py = 40, scale = 130;
+  function draw() {
+    const c = ctxOf();
+    c.fillStyle = '#fffdf4'; c.fillRect(0, 0, W, H);
+    // yellow ruler on the left
+    c.fillStyle = '#ffd54f'; c.fillRect(24, 30, 16, 300); c.strokeStyle = '#26221a'; c.strokeRect(24, 30, 16, 300);
+    c.fillStyle = '#26221a'; c.font = '10px sans-serif';
+    for (let i = 0; i <= 10; i++) { c.fillRect(24, 30 + i * 30, 8, 1); c.fillText((2 - i * 0.2).toFixed(1) + ' m', 44, 34 + i * 30); }
+    // protractor arc
+    c.strokeStyle = '#9e9e9e'; c.beginPath(); c.arc(px, py, 70, 0, Math.PI); c.stroke();
+    // string + glossy blue bob labelled 1
+    const bx = px + Math.sin(st.th) * st.L * scale, by = py + Math.cos(st.th) * st.L * scale;
+    c.strokeStyle = '#26221a'; c.lineWidth = 2; c.beginPath(); c.moveTo(px, py); c.lineTo(bx, by); c.stroke();
+    c.fillStyle = '#3949ab'; c.beginPath(); c.arc(bx, by, 22, 0, 7); c.fill();
+    c.fillStyle = 'rgba(255,255,255,.5)'; c.beginPath(); c.arc(bx - 7, by - 7, 7, 0, 7); c.fill();
+    c.fillStyle = '#fff'; c.font = 'bold 16px Georgia'; c.textAlign = 'center'; c.fillText('1', bx, by + 6); c.textAlign = 'left';
+    c.fillStyle = '#26221a'; c.font = '13px sans-serif'; c.fillText('θ = ' + fmt(st.th * 180 / Math.PI, 1) + '°', px + 84, py + 10);
+    // energy bars (Energy mode) or period trace (Lab mode)
+    const T = ArjunaCalc.pendulumPeriod(st.L, st.g);
+    const h = py + Math.cos(st.th) * st.L * scale, hTop = py + st.L * scale;
+    const PE = (h - py) / (st.L * scale); // 0 at bottom..1 at top (normalised)
+    const KE = Math.max(0, 1 - PE);
+    if (st.mode === 'energy') {
+      const bw = 180, bx0 = 480, by0 = 330;
+      c.fillStyle = '#26221a'; c.font = 'bold 13px sans-serif'; c.fillText('Energy', bx0, by0 - 8);
+      [['KE', KE, '#2e7d32'], ['PE', PE, '#3949ab'], ['Heat', 0.08, '#ef6c00']].forEach((b, i) => {
+        c.fillStyle = '#eee'; c.fillRect(bx0, by0 + i * 26, bw, 16);
+        c.fillStyle = b[2]; c.fillRect(bx0, by0 + i * 26, bw * Math.min(1, b[1]), 16);
+        c.fillStyle = '#26221a'; c.font = '12px sans-serif'; c.fillText(b[0], bx0 + bw + 6, by0 + i * 26 + 13);
+      });
+    }
+    if (st.mode === 'lab') {
+      c.strokeStyle = '#3949ab'; c.beginPath();
+      st.trace.forEach((p, i) => { const x = 470 + i * 2, y = 300 - p * 40; i ? c.lineTo(x, y) : c.moveTo(x, y); });
+      c.stroke();
+      c.fillStyle = '#26221a'; c.font = '12px sans-serif'; c.fillText('Period trace — angle over time', 470, 270);
+    }
+    setReadouts([['Period', fmt(T), 's'], ['Length', fmt(st.L, 2), 'm'], ['Angle', fmt(st.th * 180 / Math.PI, 1), '°'], ['Gravity', fmt(st.g, 1), 'm/s²']]);
+  }
+  function step() {
+    if (!st.playing) return;
+    const dt = 1 / 60;
+    st.w += -(st.g / st.L) * Math.sin(st.th) * dt;
+    if (st.friction) st.w *= 0.995; // friction bleeds energy into heat
+    st.th += st.w * dt; st.t += dt;
+    st.trace.push(st.th); if (st.trace.length > 110) st.trace.shift();
+    const T = ArjunaCalc.pendulumPeriod(st.L, st.g);
+    if (Math.abs(T - 2) <= 0.05 && st.t > 1) {
+      st.playing = false;
+      win(sim, 'Perfect period! T = ' + fmt(T) + ' s — exactly 2 seconds a swing.');
+    }
+  }
+  function loop() { step(); draw(); if (current === sim) raf = requestAnimationFrame(loop); }
+  const ctl = document.getElementById('controls');
+  ctl.appendChild(sliderRow('Length', 0.3, 2, 0.05, st.L, 'm', v => { st.L = v; }));
+  ctl.appendChild(sliderRow('Gravity', 1.6, 25, 0.1, st.g, 'm/s²', v => { st.g = v; }));
+  ctl.appendChild(sliderRow('Start angle', 5, 60, 1, 30, '°', v => { st.th = v * Math.PI / 180; st.w = 0; }));
+  ctl.appendChild(checkRow('Friction (slows the swing)', false, v => { st.friction = v; }));
+  document.getElementById('btn-play').onclick = () => { st.playing = !st.playing; document.getElementById('btn-play').textContent = st.playing ? '⏸ Pause' : '▶ Swing'; };
+  document.getElementById('btn-reset').onclick = () => { st.th = 0.6; st.w = 0; st.t = 0; st.trace = []; st.playing = false; document.getElementById('btn-play').textContent = '▶ Swing'; document.getElementById('winbox').classList.remove('show'); };
+  document.getElementById('btn-challenge').onclick = () => { setTip('Challenge: period 2.0 s. Hint: T = 2π√(L/g). With g = 9.8, what L gives T = 2? Try L ≈ 1.0 m — then fine-tune.'); };
+  canvas().onpointerdown = e => {
+    const r = canvas().getBoundingClientRect(), x = (e.clientX - r.left) * 720 / r.width, y = (e.clientY - r.top) * 420 / r.height;
+    const bx = px + Math.sin(st.th) * st.L * scale, by = py + Math.cos(st.th) * st.L * scale;
+    if (Math.hypot(x - bx, y - by) < 40) {
+      st.playing = false;
+      const move = ev => { const mx = (ev.clientX - r.left) * 720 / r.width, my = (ev.clientY - r.top) * 420 / r.height; st.th = Math.max(-1.1, Math.min(1.1, Math.atan2(mx - px, my - py))); st.w = 0; };
+      const up = () => { removeEventListener('pointermove', move); removeEventListener('pointerup', up); st.playing = true; document.getElementById('btn-play').textContent = '⏸ Pause'; };
+      addEventListener('pointermove', move); addEventListener('pointerup', up);
+    }
+  };
+  setTheory('<details open><summary>Theory — in one breath</summary><p>Period <code>T = 2π√(L/g)</code> — it does not depend on the mass, or (for small angles) on how far you pull it. Energy swaps: at the top it is all potential, at the bottom all kinetic.</p></details>');
+  modeTiles(sim, mode => { st.mode = mode; setTip(sim.tip); loop(); });
+  draw();
+}
+
+/* ---------- OHM'S LAW CIRCUIT ---------- */
+function buildOhms(sim) {
+  const st = { V: 9, R: 4.5, dots: [], playing: true, mode: 'intro' };
+  for (let i = 0; i < 24; i++) st.dots.push(i / 24);
+  const path = [ [120, 300], [120, 110], [600, 110], [600, 300], [120, 300] ];
+  function pointAt(t) {
+    const segs = [[0, 1], [1, 2], [2, 3], [3, 0]];
+    const lens = segs.map(s => Math.hypot(path[s[1]][0] - path[s[0]][0], path[s[1]][1] - path[s[0]][1]));
+    const total = lens.reduce((a, b) => a + b, 0);
+    let d = t * total;
+    for (let i = 0; i < 4; i++) {
+      if (d <= lens[i]) { const f = d / lens[i]; return [path[segs[i][0]][0] + (path[segs[i][1]][0] - path[segs[i][0]][0]) * f, path[segs[i][0]][1] + (path[segs[i][1]][1] - path[segs[i][0]][1]) * f]; }
+      d -= lens[i];
+    }
+    return path[0];
+  }
+  function draw() {
+    const c = ctxOf(), o = ArjunaCalc.ohms(st.V, st.R);
+    c.fillStyle = '#fffdf4'; c.fillRect(0, 0, 720, 420);
+    c.strokeStyle = '#26221a'; c.lineWidth = 4; c.beginPath();
+    path.forEach((p, i) => i ? c.lineTo(p[0], p[1]) : c.moveTo(p[0], p[1])); c.closePath(); c.stroke();
+    // battery (left) — drag it to change voltage
+    c.fillStyle = '#c2410c'; c.fillRect(104, 170, 32, 60); c.fillStyle = '#fff'; c.font = 'bold 18px sans-serif'; c.fillText('+', 114, 196); c.fillText('−', 116, 222);
+    c.fillStyle = '#26221a'; c.font = '13px sans-serif'; c.fillText('Battery ' + fmt(st.V, 1) + ' V — drag me', 60, 250);
+    // resistor (top) — drag it to change resistance
+    c.fillStyle = '#3949ab'; c.fillRect(330, 96, 60, 28); c.fillStyle = '#fff'; c.font = 'bold 12px sans-serif'; c.fillText(fmt(st.R, 1) + ' Ω', 338, 115);
+    c.fillStyle = '#26221a'; c.font = '13px sans-serif'; c.fillText('Resistor — drag me', 330, 145);
+    // bulb (right) — brightness follows power
+    const glow = Math.min(1, o.P / 40);
+    c.fillStyle = 'rgba(255,213,79,' + glow + ')'; c.beginPath(); c.arc(600, 205, 34, 0, 7); c.fill();
+    c.fillStyle = '#ffd54f'; c.beginPath(); c.arc(600, 205, 20, 0, 7); c.fill(); c.strokeStyle = '#26221a'; c.stroke();
+    c.fillStyle = '#26221a'; c.font = '13px sans-serif'; c.fillText('Bulb', 585, 260);
+    // electron dots — speed IS the current
+    c.fillStyle = '#0f766e';
+    st.dots.forEach(t => { const p = pointAt(t); c.beginPath(); c.arc(p[0], p[1], 5, 0, 7); c.fill(); });
+    c.fillStyle = '#26221a'; c.font = '14px sans-serif';
+    c.fillText('The teal dots are electrons. Faster dots = bigger current.', 150, 350);
+    if (st.mode === 'lab') { c.fillText('Ammeter: ' + fmt(o.I) + ' A    Voltmeter: ' + fmt(st.V, 1) + ' V', 150, 375); }
+    setReadouts([['Current', fmt(o.I), 'A'], ['Voltage', fmt(st.V, 1), 'V'], ['Resistance', fmt(st.R, 1), 'Ω'], ['Power', fmt(o.P, 1), 'W']]);
+    if (Math.abs(o.I - 2) < 0.02 && !st.won) { st.won = true; win(sim, 'Exactly 2.0 A! V ÷ R = ' + fmt(st.V, 1) + ' ÷ ' + fmt(st.R, 1) + ' = 2.0 A.'); }
+  }
+  function loop() {
+    if (st.playing) { const o = ArjunaCalc.ohms(st.V, st.R); st.dots = st.dots.map(t => (t + o.I * 0.0012 + 0.0004) % 1); }
+    draw(); if (current === sim) raf = requestAnimationFrame(loop);
+  }
+  const ctl = document.getElementById('controls');
+  ctl.appendChild(sliderRow('Voltage', 1, 24, 0.5, st.V, 'V', v => { st.V = v; st.won = false; }));
+  ctl.appendChild(sliderRow('Resistance', 1, 100, 0.5, st.R, 'Ω', v => { st.R = v; st.won = false; }));
+  ctl.appendChild(checkRow('Electrons flowing (Play/Pause)', true, v => { st.playing = v; }));
+  document.getElementById('btn-play').onclick = () => { st.playing = !st.playing; document.getElementById('btn-play').textContent = st.playing ? '⏸ Pause' : '▶ Flow'; };
+  document.getElementById('btn-reset').onclick = () => { st.V = 9; st.R = 4.5; st.won = false; document.getElementById('winbox').classList.remove('show'); };
+  document.getElementById('btn-challenge').onclick = () => { setTip('Challenge: exactly 2.0 A. Hint: I = V ÷ R. Pick any V, then set R = V ÷ 2. Try V = 9 V, R = 4.5 Ω.'); };
+  canvas().onpointerdown = e => {
+    const r = canvas().getBoundingClientRect(), x = (e.clientX - r.left) * 720 / r.width, y = (e.clientY - r.top) * 420 / r.height;
+    const zone = (x > 90 && x < 150 && y > 150 && y < 250) ? 'V' : (x > 320 && x < 400 && y > 85 && y < 140) ? 'R' : null;
+    if (!zone) return;
+    const move = ev => {
+      const mx = (ev.clientX - r.left) * 720 / r.width;
+      if (zone === 'V') st.V = Math.max(1, Math.min(24, Math.round((mx / 720) * 24 * 2) / 2));
+      else st.R = Math.max(1, Math.min(100, Math.round((mx / 720) * 100 * 2) / 2));
+      st.won = false;
+      const ins = ctl.querySelectorAll('input[type=range]');
+      if (ins[0]) { ins[0].value = st.V; ins[0].dispatchEvent(new Event('input')); }
+      if (ins[1]) { ins[1].value = st.R; ins[1].dispatchEvent(new Event('input')); }
+    };
+    const up = () => { removeEventListener('pointermove', move); removeEventListener('pointerup', up); };
+    addEventListener('pointermove', move); addEventListener('pointerup', up);
+  };
+  setTheory('<details open><summary>Theory — in one breath</summary><p><code>V = IR</code> and <code>P = VI</code>. More voltage pushes electrons faster; more resistance slows them down. The bulb glows brighter when more power is dissipated in it.</p></details>');
+  modeTiles(sim, mode => { st.mode = mode; setTip(sim.tip); loop(); });
+  draw();
+}
+
+/* ---------- LENS ---------- */
+function buildLens(sim) {
+  const st = { f: 10, u: 25, h: 6, mode: 'intro' };
+  const W = 720, H = 420, cx = 360, axis = 260, pxPerCm = 9;
+  function draw() {
+    const c = ctxOf(), r = ArjunaCalc.lens(st.f, st.u);
+    c.fillStyle = '#eef4ff'; c.fillRect(0, 0, W, H);
+    // ruler
+    c.fillStyle = '#26221a'; c.font = '11px sans-serif';
+    for (let cm = -30; cm <= 30; cm += 5) { const x = cx + cm * pxPerCm; c.fillRect(x, axis + 120, 1, 8); c.fillText(cm + '', x - 6, axis + 138); }
+    // axis + lens
+    c.strokeStyle = '#26221a'; c.lineWidth = 2; c.beginPath(); c.moveTo(20, axis); c.lineTo(700, axis); c.stroke();
+    c.fillStyle = 'rgba(191,227,255,.85)'; c.strokeStyle = '#3949ab'; c.lineWidth = 2;
+    c.beginPath(); c.ellipse(cx, axis, 12, 90, 0, 0, Math.PI * 2); c.fill(); c.stroke();
+    // focal points
+    [-st.f, st.f].forEach(f => { const x = cx + f * pxPerCm; c.fillStyle = '#c2410c'; c.beginPath(); c.arc(x, axis, 4, 0, 7); c.fill(); c.fillText('F', x - 3, axis + 20); });
+    c.fillText('2F', cx - 2 * st.f * pxPerCm - 5, axis + 20); c.fillText('2F', cx + 2 * st.f * pxPerCm - 5, axis + 20);
+    // object candle (draggable)
+    const ox = cx - st.u * pxPerCm, oh = st.h * 8;
+    c.strokeStyle = '#c2410c'; c.lineWidth = 5; c.beginPath(); c.moveTo(ox, axis); c.lineTo(ox, axis - oh); c.stroke();
+    c.fillStyle = '#ff9800'; c.beginPath(); c.arc(ox, axis - oh - 8, 5, 0, 7); c.fill();
+    c.fillStyle = '#26221a'; c.font = '13px sans-serif'; c.fillText('Object — drag me', ox - 40, axis + 40);
+    // rays: parallel -> through F; centre straight; focal -> parallel
+    const iy = axis - r.m * oh; // image tip y (m negative = inverted)
+    const ix = cx + r.v * pxPerCm;
+    c.lineWidth = 2;
+    const ray = (pts, col) => { c.strokeStyle = col; c.beginPath(); pts.forEach((p, i) => i ? c.lineTo(p[0], p[1]) : c.moveTo(p[0], p[1])); c.stroke(); };
+    ray([[ox, axis - oh], [cx, axis - oh], [ix, iy]], '#2e7d32');
+    ray([[ox, axis - oh], [cx, axis], [ix, iy]], '#3949ab');
+    if (r.v > 0) ray([[ox, axis - oh], [cx - st.f * pxPerCm > ox ? cx - st.f * pxPerCm : ox, axis], [cx, axis - oh], [ix, iy]], '#b45309');
+    // image arrow: solid if real, dashed if virtual
+    c.strokeStyle = '#3949ab'; c.lineWidth = 4; c.setLineDash(r.v < 0 ? [6, 5] : []);
+    c.beginPath(); c.moveTo(ix, axis); c.lineTo(ix, iy); c.stroke(); c.setLineDash([]);
+    c.fillStyle = '#3949ab'; c.font = 'bold 13px sans-serif';
+    c.fillText(r.v > 0 ? 'Real image' : 'Virtual image', Math.min(620, Math.max(20, ix - 30)), iy - 8);
+    setReadouts([['Image distance', fmt(r.v, 1), 'cm'], ['Magnification', fmt(r.m, 2), '×'], ['Object distance', fmt(st.u, 1), 'cm'], ['Focal length', fmt(st.f, 1), 'cm']]);
+    if (Math.abs(Math.abs(r.m) - 2) < 0.05 && r.v > 0 && !st.won) { st.won = true; win(sim, 'Magnification exactly 2×! A real, inverted image twice as tall as the candle.'); }
+  }
+  function loop() { draw(); if (current === sim) raf = requestAnimationFrame(loop); }
+  const ctl = document.getElementById('controls');
+  ctl.appendChild(sliderRow('Focal length', 5, 20, 0.5, st.f, 'cm', v => { st.f = v; st.won = false; }));
+  ctl.appendChild(sliderRow('Object distance', 8, 35, 0.5, st.u, 'cm', v => { st.u = v; st.won = false; }));
+  ctl.appendChild(sliderRow('Object height', 3, 9, 0.5, st.h, 'cm', v => { st.h = v; }));
+  document.getElementById('btn-play').textContent = '▶ Trace rays';
+  document.getElementById('btn-play').onclick = () => { setTip('Rays traced! Green: parallel ray bends through F. Blue: centre ray goes straight. Orange: focal ray leaves parallel.'); };
+  document.getElementById('btn-reset').onclick = () => { st.f = 10; st.u = 25; st.won = false; document.getElementById('winbox').classList.remove('show'); };
+  document.getElementById('btn-challenge').onclick = () => { setTip('Challenge: |m| = 2, real image. Hint: m = −v/u and 1/f = 1/v − 1/u. Try u = 15 cm with f = 10 cm — then check v.'); };
+  canvas().onpointerdown = e => {
+    const r = canvas().getBoundingClientRect(), x = (e.clientX - r.left) * 720 / r.width;
+    const ox = cx - st.u * pxPerCm;
+    if (Math.abs(x - ox) < 40) {
+      const move = ev => { const mx = (ev.clientX - r.left) * 720 / r.width; st.u = Math.max(8, Math.min(35, Math.round((cx - mx) / pxPerCm * 2) / 2)); st.won = false; const inp = ctl.querySelectorAll('input[type=range]')[1]; if (inp) { inp.value = st.u; inp.dispatchEvent(new Event('input')); } };
+      const up = () => { removeEventListener('pointermove', move); removeEventListener('pointerup', up); };
+      addEventListener('pointermove', move); addEventListener('pointerup', up);
+    }
+  };
+  setTheory('<details open><summary>Theory — in one breath</summary><p>Thin lens: <code>1/f = 1/v − 1/u</code> (with u, v as distances from the lens), magnification <code>m = −v/u</code>. v &gt; 0: real, inverted. v &lt; 0: virtual, upright, on your side.</p></details>');
+  modeTiles(sim, mode => { st.mode = mode; setTip(sim.tip); loop(); });
+  draw();
+}
+
+/* ---------- pH & TITRATION ---------- */
+function buildTitration(sim) {
+  const st = { mode: 'intro', logH: -7, base: 0, won: false };
+  function phColor(p) {
+    const stops = [[255, 0, 0], [255, 128, 0], [255, 255, 0], [0, 200, 0], [0, 128, 255], [76, 0, 153]];
+    const t = Math.max(0, Math.min(14, p)) / 14 * (stops.length - 1), i = Math.floor(t), f = t - i;
+    const a = stops[i], b = stops[Math.min(stops.length - 1, i + 1)];
+    return 'rgb(' + a.map((v, k) => Math.round(v + (b[k] - v) * f)).join(',') + ')';
+  }
+  function draw() {
+    const c = ctxOf();
+    c.fillStyle = '#fffdf4'; c.fillRect(0, 0, 720, 420);
+    const pH = st.mode === 'lab' ? ArjunaCalc.titrationPH(25, 0.08, st.base, 0.1) : ArjunaCalc.ph(Math.pow(10, st.logH));
+    if (st.mode === 'intro') {
+      // beaker with liquid coloured by pH + pH strip
+      c.fillStyle = phColor(pH); c.beginPath(); c.moveTo(240, 120); c.lineTo(240, 340); c.lineTo(480, 340); c.lineTo(480, 120); c.closePath(); c.fill();
+      c.strokeStyle = '#26221a'; c.lineWidth = 3; c.beginPath(); c.moveTo(240, 120); c.lineTo(240, 340); c.lineTo(480, 340); c.lineTo(480, 120); c.stroke();
+      c.fillStyle = '#26221a'; c.font = 'bold 28px Georgia'; c.fillText('pH ' + fmt(pH, 2), 300, 250);
+      for (let i = 0; i <= 14; i++) { c.fillStyle = phColor(i); c.fillRect(60 + i * 42, 60, 40, 18); c.fillStyle = '#26221a'; c.font = '11px sans-serif'; c.fillText(i, 74 + i * 42, 92); }
+      c.fillText('Drag the slider: [H⁺] from 10⁻¹⁴ to 10⁰ mol/L', 60, 380);
+      setReadouts([['pH', fmt(pH, 2), ''], ['[H⁺]', '10^' + fmt(st.logH, 1), 'mol/L'], ['pOH', fmt(14 - pH, 2), '']]);
+      return;
+    }
+    // burette
+    c.fillStyle = '#bfe3ff'; c.fillRect(120, 30, 26, 180); c.strokeStyle = '#26221a'; c.strokeRect(120, 30, 26, 180);
+    const level = 30 + (1 - st.base / 50) * 170;
+    c.fillStyle = '#0f766e'; c.fillRect(122, level, 22, 210 - level);
+    c.fillStyle = '#26221a'; c.font = '13px sans-serif'; c.fillText('NaOH 0.100 M — ' + fmt(st.base, 1) + ' mL added', 160, 50);
+    // flask
+    c.fillStyle = phColor(pH); c.beginPath(); c.moveTo(300, 180); c.lineTo(300, 260); c.lineTo(270, 340); c.lineTo(430, 340); c.lineTo(400, 260); c.lineTo(400, 180); c.closePath(); c.fill();
+    c.strokeStyle = '#26221a'; c.lineWidth = 2; c.stroke();
+    c.fillStyle = '#26221a'; c.font = 'bold 16px sans-serif'; c.fillText('25 mL HCl 0.080 M', 285, 370);
+    // pH curve
+    c.strokeStyle = '#ddd'; c.strokeRect(470, 60, 220, 220);
+    c.strokeStyle = '#c2410c'; c.lineWidth = 2; c.beginPath();
+    for (let v = 0; v <= 40; v += 1) { const x = 470 + v / 40 * 220, y = 280 - ArjunaCalc.titrationPH(25, 0.08, v, 0.1) / 14 * 220; v ? c.lineTo(x, y) : c.moveTo(x, y); }
+    c.stroke();
+    const px = 470 + st.base / 40 * 220, py = 280 - pH / 14 * 220;
+    c.fillStyle = '#3949ab'; c.beginPath(); c.arc(px, py, 6, 0, 7); c.fill();
+    c.fillStyle = '#26221a'; c.font = '12px sans-serif'; c.fillText('Equivalence: 20.0 mL', 500, 300);
+    setReadouts([['pH', fmt(pH, 2), ''], ['Base added', fmt(st.base, 1), 'mL'], ['Equivalence', '20.0', 'mL']]);
+    if (Math.abs(st.base - 20) < 0.05 && !st.won) { st.won = true; win(sim, 'Equivalence! 20.0 mL of NaOH, pH exactly 7. The acid is neutralised.'); }
+  }
+  function loop() { draw(); if (current === sim) raf = requestAnimationFrame(loop); }
+  const ctl = document.getElementById('controls');
+  const addBtn = (label, ml) => {
+    const b = el('button', 'ghost-btn', label); b.style.margin = '4px 4px 4px 0';
+    b.addEventListener('click', () => { if (st.mode !== 'lab') { setTip('Switch to Titration Lab mode first — tap the tile above.'); return; } st.base = Math.min(40, st.base + ml); st.won = false; const inp = ctl.querySelectorAll('input[type=range]')[1]; if (inp) { inp.value = st.base; inp.dispatchEvent(new Event('input')); } });
+    return b;
+  };
+  ctl.appendChild(sliderRow('[H⁺] (log scale)', -14, 0, 0.5, -7, '', v => { st.logH = v; }));
+  const row = el('div', ''); row.appendChild(addBtn('+1 mL base', 1)); row.appendChild(addBtn('+5 mL base', 5)); ctl.appendChild(row);
+  ctl.appendChild(sliderRow('Base added (lab)', 0, 40, 0.5, 0, 'mL', v => { st.base = v; st.won = false; }));
+  document.getElementById('btn-play').textContent = '▶ Drip';
+  document.getElementById('btn-play').onclick = () => { if (st.mode === 'lab') { st.base = Math.min(40, st.base + 1); const inp = ctl.querySelectorAll('input[type=range]')[1]; if (inp) { inp.value = st.base; inp.dispatchEvent(new Event('input')); } } };
+  document.getElementById('btn-reset').onclick = () => { st.base = 0; st.won = false; document.getElementById('winbox').classList.remove('show'); };
+  document.getElementById('btn-challenge').onclick = () => { setTip('Challenge: stop at 20.0 mL, pH 7. Hint: moles acid = 25 mL × 0.080 M = 0.0020 mol, so base needed = 0.0020 ÷ 0.100 M = 20 mL. Add 1 mL at a time near the jump!'); };
+  setTheory('<details open><summary>Theory — in one breath</summary><p><code>pH = −log₁₀[H⁺]</code>. In this titration, 25 mL of 0.080 M HCl needs 20.0 mL of 0.100 M NaOH to neutralise — that is the equivalence point, pH 7. Before it the solution is acidic, after it, basic.</p></details>');
+  modeTiles(sim, mode => { st.mode = mode; setTip(sim.tip); loop(); });
+  draw();
+}
+
+/* ---------- QUADRATIC ---------- */
+function buildQuadratic(sim) {
+  const st = { a: 1, b: -1, c: -6, won: false };
+  function draw() {
+    const c = ctxOf(), W = 720, H = 420, ox = 360, oy = 210, s = 30;
+    c.fillStyle = '#fffdf4'; c.fillRect(0, 0, W, H);
+    c.strokeStyle = '#e0d9c0'; c.beginPath();
+    for (let x = 0; x <= W; x += s) { c.moveTo(x, 0); c.lineTo(x, H); }
+    for (let y = 0; y <= H; y += s) { c.moveTo(0, y); c.lineTo(W, y); }
+    c.stroke();
+    c.strokeStyle = '#26221a'; c.lineWidth = 2; c.beginPath(); c.moveTo(0, oy); c.lineTo(W, oy); c.moveTo(ox, 0); c.lineTo(ox, H); c.stroke();
+    const q = ArjunaCalc.quadratic(st.a, st.b, st.c);
+    c.strokeStyle = '#b45309'; c.lineWidth = 3; c.beginPath();
+    for (let px = 0; px <= W; px += 4) { const x = (px - ox) / s, y = st.a * x * x + st.b * x + st.c; const py = oy - y * s; px === 0 ? c.moveTo(px, py) : c.lineTo(px, py); }
+    c.stroke();
+    q.roots.forEach(r => { c.fillStyle = '#2e7d32'; c.beginPath(); c.arc(ox + r * s, oy, 7, 0, 7); c.fill(); c.fillStyle = '#26221a'; c.font = '12px sans-serif'; c.fillText('x = ' + fmt(r, 2), ox + r * s - 16, oy + 22); });
+    c.fillStyle = '#c2410c'; c.beginPath(); c.arc(ox + q.vx * s, oy - q.vy * s, 7, 0, 7); c.fill();
+    c.fillStyle = '#26221a'; c.font = '13px sans-serif'; c.fillText('Vertex (' + fmt(q.vx, 2) + ', ' + fmt(q.vy, 2) + ')', ox + q.vx * s + 10, oy - q.vy * s);
+    setReadouts([['Roots', q.roots.length ? q.roots.map(r => fmt(r, 2)).join(', ') : 'none (real)', ''], ['Vertex', '(' + fmt(q.vx, 2) + ', ' + fmt(q.vy, 2) + ')', ''], ['Discriminant', fmt(q.d, 2), '']]);
+    if (q.roots.length === 2 && Math.abs(q.roots[0] + 2) < 0.05 && Math.abs(q.roots[1] - 3) < 0.05 && !st.won) { st.won = true; win(sim, 'Roots −2 and 3! That is y = (x + 2)(x − 3) = x² − x − 6.'); }
+  }
+  function loop() { draw(); if (current === sim) raf = requestAnimationFrame(loop); }
+  const ctl = document.getElementById('controls');
+  ctl.appendChild(sliderRow('a', -3, 3, 0.1, st.a, '', v => { st.a = v || 0.1; st.won = false; }));
+  ctl.appendChild(sliderRow('b', -6, 6, 0.5, st.b, '', v => { st.b = v; st.won = false; }));
+  ctl.appendChild(sliderRow('c', -8, 8, 0.5, st.c, '', v => { st.c = v; st.won = false; }));
+  document.getElementById('btn-play').textContent = '▶ Plot';
+  document.getElementById('btn-play').onclick = () => setTip('Plotted! Drag a to flip the parabola, c to slide it up and down. Roots appear where the curve crosses the x-axis.');
+  document.getElementById('btn-reset').onclick = () => { st.a = 1; st.b = -1; st.c = -6; st.won = false; document.getElementById('winbox').classList.remove('show'); };
+  document.getElementById('btn-challenge').onclick = () => { setTip('Challenge: roots −2 and 3. Hint: (x + 2)(x − 3) expands to x² − x − 6. So a = 1, b = −1, c = −6.'); };
+  setTheory('<details open><summary>Theory — in one breath</summary><p><code>y = ax² + bx + c</code>, discriminant <code>Δ = b² − 4ac</code>, vertex at <code>x = −b/2a</code>. Δ &gt; 0: two real roots. Δ = 0: one. Δ &lt; 0: none (real).</p></details>');
+  modeTiles(sim, mode => { setTip(sim.tip); loop(); });
+  draw();
+}
+
+/* ---------- UNIT CIRCLE ---------- */
+function buildUnitCircle(sim) {
+  const st = { deg: 45, won: false };
+  function draw() {
+    const c = ctxOf(), cx = 260, cy = 210, R = 130;
+    c.fillStyle = '#fffdf4'; c.fillRect(0, 0, 720, 420);
+    c.strokeStyle = '#b45309'; c.lineWidth = 3; c.beginPath(); c.arc(cx, cy, R, 0, Math.PI * 2); c.stroke();
+    c.strokeStyle = '#ddd'; c.beginPath(); c.moveTo(cx - R - 20, cy); c.lineTo(cx + R + 20, cy); c.moveTo(cx, cy - R - 20); c.lineTo(cx, cy + R + 20); c.stroke();
+    const u = ArjunaCalc.unitCircle(st.deg), th = st.deg * Math.PI / 180;
+    const px = cx + u.cos * R, py = cy - u.sin * R;
+    c.strokeStyle = '#3949ab'; c.lineWidth = 3; c.beginPath(); c.moveTo(cx, cy); c.lineTo(px, py); c.stroke();
+    // sin (green vertical), cos (teal horizontal)
+    c.strokeStyle = '#2e7d32'; c.beginPath(); c.moveTo(px, py); c.lineTo(px, cy); c.stroke();
+    c.strokeStyle = '#0f766e'; c.beginPath(); c.moveTo(cx, cy); c.lineTo(px, cy); c.stroke();
+    c.fillStyle = '#c2410c'; c.beginPath(); c.arc(px, py, 9, 0, 7); c.fill();
+    c.fillStyle = '#26221a'; c.font = 'bold 15px Georgia'; c.fillText('θ = ' + fmt(st.deg, 0) + '°', cx - 40, cy + R + 30);
+    // bars on the right + sine wave
+    const bx = 460;
+    c.fillStyle = '#26221a'; c.font = '13px sans-serif'; c.fillText('sin θ', bx, 90); c.fillText('cos θ', bx, 170); c.fillText('tan θ', bx, 250);
+    c.fillStyle = '#eee'; c.fillRect(bx + 60, 70, 160, 18); c.fillRect(bx + 60, 150, 160, 18); c.fillRect(bx + 60, 230, 160, 18);
+    c.fillStyle = '#2e7d32'; c.fillRect(bx + 60, 70, Math.max(0, u.sin) * 160, 18);
+    c.fillStyle = '#0f766e'; c.fillRect(bx + 60, 150, Math.max(0, u.cos) * 160, 18);
+    c.fillStyle = '#b45309'; c.fillRect(bx + 60, 230, Math.min(160, Math.max(0, u.tan)) * 40, 18);
+    c.strokeStyle = '#2e7d32'; c.beginPath();
+    for (let d = 0; d <= 360; d += 5) { const x = 460 + d / 360 * 200, y = 340 - Math.sin(d * Math.PI / 180) * 40; d ? c.lineTo(x, y) : c.moveTo(x, y); }
+    c.stroke();
+    c.fillStyle = '#c2410c'; c.beginPath(); c.arc(460 + st.deg / 360 * 200, 340 - u.sin * 40, 5, 0, 7); c.fill();
+    setReadouts([['sin θ', fmt(u.sin, 3), ''], ['cos θ', fmt(u.cos, 3), ''], ['tan θ', Math.abs(u.tan) > 20 ? '∞' : fmt(u.tan, 3), ''], ['Angle', fmt(st.deg, 0), '°']]);
+    if (Math.abs(u.sin - u.cos) < 0.01 && !st.won) { st.won = true; win(sim, 'sin θ = cos θ at ' + fmt(st.deg, 0) + '°! That happens at 45° and 225°.'); }
+  }
+  function loop() { draw(); if (current === sim) raf = requestAnimationFrame(loop); }
+  const ctl = document.getElementById('controls');
+  ctl.appendChild(sliderRow('Angle θ', 0, 360, 1, st.deg, '°', v => { st.deg = v; st.won = false; }));
+  document.getElementById('btn-play').textContent = '▶ Spin';
+  let spinning = false;
+  document.getElementById('btn-play').onclick = () => { spinning = !spinning; document.getElementById('btn-play').textContent = spinning ? '⏸ Stop' : '▶ Spin'; if (spinning) { const spin = () => { if (!spinning || current !== sim) return; st.deg = (st.deg + 1) % 360; const inp = ctl.querySelector('input[type=range]'); if (inp) { inp.value = st.deg; inp.dispatchEvent(new Event('input')); } setTimeout(spin, 30); }; spin(); } };
+  document.getElementById('btn-reset').onclick = () => { st.deg = 45; st.won = false; spinning = false; document.getElementById('winbox').classList.remove('show'); };
+  document.getElementById('btn-challenge').onclick = () => { setTip('Challenge: sin θ = cos θ. Hint: that means tan θ = 1. Where is tan 1? Drag to 45°!'); };
+  canvas().onpointerdown = e => {
+    const r = canvas().getBoundingClientRect(), x = (e.clientX - r.left) * 720 / r.width, y = (e.clientY - r.top) * 420 / r.height;
+    if (Math.hypot(x - 260, y - 210) < 160) {
+      const move = ev => { const mx = (ev.clientX - r.left) * 720 / r.width, my = (ev.clientY - r.top) * 420 / r.height; let d = Math.atan2(210 - my, mx - 260) * 180 / Math.PI; if (d < 0) d += 360; st.deg = Math.round(d); st.won = false; const inp = ctl.querySelector('input[type=range]'); if (inp) { inp.value = st.deg; inp.dispatchEvent(new Event('input')); } };
+      const up = () => { removeEventListener('pointermove', move); removeEventListener('pointerup', up); };
+      addEventListener('pointermove', move); addEventListener('pointerup', up);
+    }
+  };
+  setTheory('<details open><summary>Theory — in one breath</summary><p>On a circle of radius 1, the point at angle θ is (cos θ, sin θ), and tan θ = sin θ / cos θ. At 45°, sin = cos = √2/2 ≈ 0.707.</p></details>');
+  modeTiles(sim, mode => { setTip(sim.tip); loop(); });
+  draw();
+}
+
+/* ---------- builders + init ---------- */
+const SIM_BUILDERS = { projectile: buildProjectile, pendulum: buildPendulum, ohms: buildOhms, lens: buildLens, titration: buildTitration, quadratic: buildQuadratic, unitcircle: buildUnitCircle };
+if (typeof document !== 'undefined' && document.getElementById) {
+  Game.state = Game.load(); Game.render();
+  let filter = 'all';
+  renderLibrary(filter, '');
+  document.getElementById('search').addEventListener('input', e => renderLibrary(filter, e.target.value.trim().toLowerCase()));
+  document.querySelectorAll('.chip').forEach(ch => ch.addEventListener('click', () => {
+    document.querySelectorAll('.chip').forEach(c => c.setAttribute('aria-pressed', 'false'));
+    ch.setAttribute('aria-pressed', 'true'); filter = ch.dataset.filter; renderLibrary(filter, document.getElementById('search').value.trim().toLowerCase());
+  }));
+  addEventListener('hashchange', route);
+  route();
+}

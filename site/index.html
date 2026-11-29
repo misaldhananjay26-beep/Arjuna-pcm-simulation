@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Arjuna PCM Simulation — Learn by Exploring</title>
+<meta name="description" content="Arjuna PCM Simulation by Arjuna Enterprises. Play-first Physics, Chemistry and Mathematics simulations for Class 9–12, JEE and MHT CET. Learn by Exploring.">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+<!-- Arjun, our original guide character. Drawn here, in SVG, for Arjuna only. -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <defs>
+    <g id="arjun-face">
+      <circle cx="50" cy="52" r="34" fill="#c98a5e"/>
+      <path d="M16 48 Q18 14 50 14 Q82 14 84 48 Q78 26 50 24 Q22 26 16 48Z" fill="#1f1a17"/>
+      <circle cx="38" cy="50" r="7" fill="none" stroke="#26221a" stroke-width="2.5"/>
+      <circle cx="62" cy="50" r="7" fill="none" stroke="#26221a" stroke-width="2.5"/>
+      <path d="M45 50 L55 50 M38 50 L32 48 M62 50 L68 48" stroke="#26221a" stroke-width="2.5" fill="none"/>
+      <circle cx="38" cy="51" r="2.4" fill="#26221a"/><circle cx="62" cy="51" r="2.4" fill="#26221a"/>
+      <path d="M40 64 Q50 73 60 64" stroke="#5b2d18" stroke-width="3" fill="none" stroke-linecap="round"/>
+      <circle cx="28" cy="60" r="4" fill="#e08a6a" opacity=".55"/><circle cx="72" cy="60" r="4" fill="#e08a6a" opacity=".55"/>
+      <path d="M22 88 Q50 74 78 88 L84 100 L16 100 Z" fill="#fffdf4" stroke="#26221a" stroke-width="2"/>
+      <path d="M46 82 L50 92 L54 82" fill="#0f766e"/>
+    </g>
+  </defs>
+</svg>
+
+<header class="topbar">
+  <div class="topbar-in">
+    <svg class="logo-mark" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="46" fill="#c2410c"/><text x="50" y="66" text-anchor="middle" font-family="Georgia,serif" font-size="48" font-weight="bold" fill="#fbf5e6">A</text></svg>
+    <div class="brand">Arjuna PCM Simulation<small>Arjuna Enterprises · Learn by Exploring</small></div>
+    <div class="topnav" id="scorebar" aria-label="Your game score">
+      <a href="#/" id="nav-home">Playground</a>
+      <a href="#/" id="nav-score" title="Points you have earned">★ <span id="score">0</span> pts</a>
+      <a href="#/" id="nav-level" title="Your level">Level <span id="level">1</span></a>
+      <a href="#/" id="nav-streak" title="Challenge streak">🔥 <span id="streak">0</span> streak</a>
+    </div>
+  </div>
+</header>
+
+<main class="wrap">
+  <!-- ================= HOME ================= -->
+  <section id="view-home">
+    <div class="hero">
+      <div>
+        <h1>Don’t read physics.<br><em>Play</em> it.</h1>
+        <p class="lede">Fire a cannon. Swing a pendulum. Wire a circuit and watch the electrons run. Every sim here is a game first — the numbers, vectors and graphs follow what you do, instantly.</p>
+        <a class="play-cta" href="#/projectile">▶ Start playing — Projectile Motion</a>
+        <div class="how">
+          <b>How play works here</b>
+          <ol>
+            <li>Press the big <b>Play / Fire</b> button. No long instructions first.</li>
+            <li><b>Drag things</b> — the cannon, the bob, the object, the angle point.</li>
+            <li>Change <b>one slider</b> at a time. Watch the vectors, graph and numbers move together.</li>
+            <li>Beat the <b>challenge</b> in each sim to earn points, keep your streak, and win badges.</li>
+          </ol>
+        </div>
+      </div>
+      <div class="hero-card">
+        <div class="arjun-row">
+          <svg class="arjun-face" viewBox="0 0 100 100" aria-hidden="true"><use href="#arjun-face"/></svg>
+          <div class="speech"><b>Arjun · your lab partner</b><span id="hero-speech">Namaste! I’m Arjun. I’ll cheer when you hit the target, and nudge you when a slider is hiding the answer. Pick a game below — I’ll play it with you.</span></div>
+        </div>
+        <p style="margin:12px 0 0;font-size:14px"><b>Your badges:</b> <span id="badges">None yet — win your first challenge!</span></p>
+        <p style="font-size:14px;margin:6px 0 0">Points, levels and streaks are saved on this device. Beat a challenge in any sim to start.</p>
+      </div>
+    </div>
+
+    <div class="toolbar">
+      <input type="search" id="search" placeholder="Search sims — try “cannon”, “pH”, “circle”…">
+      <button class="chip" data-filter="all" aria-pressed="true">All</button>
+      <button class="chip phys" data-filter="physics" aria-pressed="false">Physics</button>
+      <button class="chip chem" data-filter="chemistry" aria-pressed="false">Chemistry</button>
+      <button class="chip math" data-filter="maths" aria-pressed="false">Maths</button>
+    </div>
+
+    <div class="grid" id="library"></div>
+
+    <div class="how">
+      <b>What makes this different from a textbook page?</b>
+      <p style="margin:6px 0 0">PhET-style play, Arjuna-style: the play area is big, the controls live on the right, every number is linked to what you see, and Arjun reacts to what you actually do — not to a script. The physics is exact: the same equations your exam uses, checked against known answers. The fun is the way in. <span class="note">Design inspired by PhET’s play-first principles (implicit scaffolding, make the invisible visible, immediate feedback). All code, art and the character Arjun are original Arjuna Enterprises work — no PhET code, assets or characters are used.</span></p>
+    </div>
+  </section>
+
+  <!-- ================= SIM SHELL (filled by JS per sim) ================= -->
+  <section id="view-sim" hidden>
+    <div class="sim-head">
+      <a class="back" href="#/">← Back to the Playground</a>
+      <h1 id="sim-title" style="margin-top:8px"></h1>
+      <p id="sim-sub" style="color:var(--ink-soft)"></p>
+    </div>
+    <div class="sim-layout">
+      <div class="stage">
+        <canvas id="canvas" width="720" height="420"></canvas>
+        <div class="transport">
+          <button class="big-play" id="btn-play">▶ Play</button>
+          <button class="ghost-btn" id="btn-reset">↺ Reset</button>
+          <button class="ghost-btn" id="btn-challenge">🎯 Challenge</button>
+        </div>
+        <div class="readouts" id="readouts"></div>
+        <div class="win" id="winbox" role="status"></div>
+        <div class="theory" id="theory"></div>
+      </div>
+      <aside class="panel">
+        <h3>Controls</h3>
+        <div id="controls"></div>
+        <div class="arjun-tip">
+          <svg class="mini" viewBox="0 0 100 100" aria-hidden="true"><use href="#arjun-face"/></svg>
+          <p id="arjun-tip">Try it!</p>
+        </div>
+        <div class="panel" style="border-width:1.5px;margin-top:12px;box-shadow:none">
+          <h3 style="font-size:15px">🏆 Challenge</h3>
+          <p id="challenge-text" style="font-size:14.5px;margin:0"></p>
+          <p style="font-size:13px;color:var(--ink-soft);margin:8px 0 0">Win: +50 points · keep your streak alive · earn the sim badge.</p>
+        </div>
+      </aside>
+    </div>
+  </section>
+
+  <footer>
+    <b>Arjuna PCM Simulation</b> · Arjuna Enterprises · Learn by Exploring<br>
+    For Class 9–12, JEE and MHT CET. Lightweight by design — runs on low-cost phones, no account needed, progress saved on your device. Physics and maths are checked against known answers; assumptions are stated inside each sim.
+  </footer>
+</main>
+<script src="app.js"></script>
+</body>
+</html>
