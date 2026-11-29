@@ -42,29 +42,21 @@
 <main class="wrap">
   <!-- ================= HOME ================= -->
   <section id="view-home">
-    <div class="hero">
-      <div>
-        <h1>Don’t read physics.<br><em>Play</em> it.</h1>
-        <p class="lede">Fire a cannon. Swing a pendulum. Wire a circuit and watch the electrons run. Every sim here is a game first — the numbers, vectors and graphs follow what you do, instantly.</p>
-        <a class="play-cta" href="#/projectile">▶ Start playing — Projectile Motion</a>
-        <div class="how">
-          <b>How play works here</b>
-          <ol>
-            <li>Press the big <b>Play / Fire</b> button. No long instructions first.</li>
-            <li><b>Drag things</b> — the cannon, the bob, the object, the angle point.</li>
-            <li>Change <b>one slider</b> at a time. Watch the vectors, graph and numbers move together.</li>
-            <li>Beat the <b>challenge</b> in each sim to earn points, keep your streak, and win badges.</li>
-          </ol>
-        </div>
+    <div class="hero-clean">
+      <h1 data-i18n="hero_title">Learn science by playing it.</h1>
+      <p class="lede" data-i18n="hero_lede">Physics, Chemistry and Maths you can touch — fire a cannon, swing a pendulum, wire a circuit. Built for Class 9–12, JEE and MHT CET, in the NCERT spirit of learning by doing.</p>
+      <a class="play-cta" href="#/projectile" data-i18n="hero_cta">Start Learning</a>
+      <div class="lang-row" role="group" aria-label="Language">
+        <button class="lang-btn" data-lang="en" aria-pressed="true">English</button>
+        <button class="lang-btn" data-lang="mr" aria-pressed="false">मराठी</button>
+        <button class="lang-btn" data-lang="hi" aria-pressed="false">हिन्दी</button>
       </div>
-      <div class="hero-card">
-        <div class="arjun-row">
-          <svg class="arjun-face" viewBox="0 0 100 100" aria-hidden="true"><use href="#arjun-face"/></svg>
-          <div class="speech"><b>Arjun · your lab partner</b><span id="hero-speech">Namaste! I’m Arjun. I’ll cheer when you hit the target, and nudge you when a slider is hiding the answer. Pick a game below — I’ll play it with you.</span></div>
-        </div>
-        <p style="margin:12px 0 0;font-size:14px"><b>Your badges:</b> <span id="badges">None yet — win your first challenge!</span></p>
-        <p style="font-size:14px;margin:6px 0 0">Points, levels and streaks are saved on this device. Beat a challenge in any sim to start.</p>
+      <div class="hero-arjun">
+        <svg class="arjun-face" viewBox="0 0 100 100" aria-hidden="true"><use href="#arjun-face"/></svg>
+        <p style="max-width:520px;margin:8px auto 0;font-size:15px"><b>Arjun, your lab partner:</b> <span id="hero-speech">Namaste! I’ll cheer when you hit the target, and nudge you when a slider is hiding the answer.</span></p>
+        <p style="font-size:14px;margin:6px 0 0"><b>Your badges:</b> <span id="badges">None yet — win your first challenge!</span></p>
       </div>
+      <div class="daily" id="daily-box"><b>🎯 <span data-i18n="daily_title">Today’s challenge</span></b><p id="daily-text" style="margin:6px 0 0"></p></div>
     </div>
 
     <div class="toolbar">
@@ -77,9 +69,47 @@
 
     <div class="grid" id="library"></div>
 
+    <div class="section" id="paths">
+      <h2>Choose your class path</h2>
+      <p class="sub">Mapped to NCERT / CBSE chapters and NEP 2020 competency-based learning — learn by doing, one concept at a time.</p>
+      <div class="paths" id="path-grid"></div>
+    </div>
+
+    <div class="section">
+      <h2>Study tools</h2>
+      <p class="sub">Formula sheets, revision cards and a teacher demo mode — all offline-friendly and free.</p>
+      <div class="tools-grid">
+        <div class="tool-card">
+          <h3>📄 Formula sheets</h3>
+          <div id="formula-list"></div>
+        </div>
+        <div class="tool-card">
+          <h3>🗂️ Revision cards</h3>
+          <p class="note">Tap a card to flip it. One fact at a time — that is how revision sticks.</p>
+          <div class="flash" id="flash-card" role="button" tabindex="0"><div class="q" id="flash-q"></div><div class="a" id="flash-a"></div></div>
+          <div class="flash-nav"><button class="ghost-btn" id="flash-prev">← Previous</button><button class="ghost-btn" id="flash-next">Next →</button></div>
+        </div>
+        <div class="tool-card">
+          <h3>👩‍🏫 Teacher demo mode</h3>
+          <p>Big canvas, big numbers, points hidden — made for projecting in a classroom.</p>
+          <button class="ghost-btn" id="btn-demo">Turn on Teacher Demo Mode</button>
+          <p class="note" id="demo-note" style="margin-top:8px">Demo tip: start with Projectile Motion, fire once at 45°, then ask the class to predict what happens at 30° before you fire again.</p>
+          <h3 style="margin-top:16px">🏆 Your best scores</h3>
+          <p class="note">Saved only on this device — no account, no fake classmates.</p>
+          <ul class="leader" id="leader-list"></ul>
+        </div>
+      </div>
+    </div>
+
     <div class="how">
-      <b>What makes this different from a textbook page?</b>
-      <p style="margin:6px 0 0">PhET-style play, Arjuna-style: the play area is big, the controls live on the right, every number is linked to what you see, and Arjun reacts to what you actually do — not to a script. The physics is exact: the same equations your exam uses, checked against known answers. The fun is the way in. <span class="note">Design inspired by PhET’s play-first principles (implicit scaffolding, make the invisible visible, immediate feedback). All code, art and the character Arjun are original Arjuna Enterprises work — no PhET code, assets or characters are used.</span></p>
+      <b>How play works here</b>
+      <ol>
+        <li>Press the big <b>Play / Fire</b> button. No long instructions first.</li>
+        <li><b>Drag things</b> — the cannon, the bob, the object, the angle point.</li>
+        <li>Change <b>one slider</b> at a time. Watch the vectors, graph and numbers move together.</li>
+        <li>Beat the <b>challenge</b> in each sim to earn points, keep your streak, and win badges.</li>
+      </ol>
+      <p style="margin:8px 0 0">Built for low-bandwidth, low-cost phones: no heavy downloads, large touch targets, readable type. <span class="note">Design inspired by PhET’s play-first principles (implicit scaffolding, make the invisible visible, immediate feedback). All code, art and the character Arjun are original Arjuna Enterprises work — no PhET code, assets or characters are used.</span></p>
     </div>
   </section>
 
@@ -119,8 +149,13 @@
   </section>
 
   <footer>
-    <b>Arjuna PCM Simulation</b> · Arjuna Enterprises · Learn by Exploring<br>
-    For Class 9–12, JEE and MHT CET. Lightweight by design — runs on low-cost phones, no account needed, progress saved on your device. Physics and maths are checked against known answers; assumptions are stated inside each sim.
+    <p class="credit"><b>Made by Dhananjay Misal</b> · Arjuna PCM Simulation · Arjuna Enterprises · Learn by Exploring</p>
+    <div class="socials">
+      <a href="https://www.instagram.com/misaldhananjay_?rpxt=MTdpcDQ0dDFxZWFqeg==" target="_blank" rel="noopener">Instagram</a>
+      <a href="https://www.linkedin.com/in/dhananjay-misal-74a926307?utm_source=share_via&utm_content=profile&utm_medium=member_android" target="_blank" rel="noopener">LinkedIn</a>
+      <a href="https://x.com/misal53881" target="_blank" rel="noopener">X / Twitter</a>
+    </div>
+    <p style="margin-top:10px">For Class 9–12, JEE and MHT CET. Lightweight by design — runs on low-cost phones, no account needed, progress saved on your device. Physics and maths are checked against known answers; assumptions are stated inside each sim.</p>
   </footer>
 </main>
 <script src="app.js"></script>

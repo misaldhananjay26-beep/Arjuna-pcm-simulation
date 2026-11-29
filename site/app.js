@@ -55,6 +55,7 @@ const Game = {
     set('score', s.score); set('level', this.level()); set('streak', s.streak);
     const b = document.getElementById('badges');
     if (b) b.textContent = s.badges.length ? s.badges.map(x => '🏅 ' + x).join('  ') : 'None yet — win your first challenge!';
+    if (typeof renderLeader === 'function') renderLeader();
   }
 };
 
@@ -700,4 +701,97 @@ if (typeof document !== 'undefined' && document.getElementById) {
   }));
   addEventListener('hashchange', route);
   route();
+}
+
+/* ---------- v2: class paths (NCERT / CBSE, NEP 2020), formulas, revision cards,
+   daily challenge, multilingual UI, teacher demo mode, personal bests ---------- */
+const PATHS = [
+  { cls: 'Class 9', ch: 'Motion · Force & Laws of Motion · Gravitation', sims: ['projectile', 'pendulum'], note: 'Start here: how things move.' },
+  { cls: 'Class 10', ch: 'Electricity · Light: Reflection & Refraction · Acids, Bases & Salts', sims: ['ohms', 'lens', 'titration'], note: 'Circuits, lenses and pH — the board-exam core.' },
+  { cls: 'Class 11', ch: 'Kinematics · Laws of Motion · Work, Energy & Power · Oscillations · Equilibrium · Trigonometry', sims: ['projectile', 'pendulum', 'unitcircle', 'titration'], note: 'The JEE foundation year.' },
+  { cls: 'Class 12', ch: 'Current Electricity · Ray Optics · Electrochemistry · Chemical Kinetics · Calculus', sims: ['ohms', 'lens', 'titration', 'quadratic'], note: 'Board + entrance depth.' },
+  { cls: 'JEE', ch: 'Mechanics · E&M · Optics · Physical Chemistry · Algebra & Calculus', sims: ['projectile', 'pendulum', 'ohms', 'lens', 'titration', 'quadratic', 'unitcircle'], note: 'All seven sims, timed challenges.' },
+  { cls: 'MHT CET', ch: 'Maharashtra State Board Class 11–12 PCM syllabus', sims: ['projectile', 'ohms', 'lens', 'quadratic', 'unitcircle'], note: 'Speed + accuracy: short, sharp challenges.' }
+];
+const FORMULAS = [
+  { t: 'Projectile', f: 'R = u²·sin2θ / g · H = u²·sin²θ / 2g · T = 2u·sinθ / g' },
+  { t: 'Pendulum', f: 'T = 2π√(L/g)' },
+  { t: 'Ohm’s Law', f: 'V = IR · P = VI = I²R' },
+  { t: 'Lens', f: '1/f = 1/v − 1/u · m = −v/u' },
+  { t: 'pH', f: 'pH = −log₁₀[H⁺] · pH + pOH = 14' },
+  { t: 'Quadratic', f: 'x = (−b ± √(b²−4ac)) / 2a · vertex x = −b/2a' },
+  { t: 'Unit circle', f: 'sin²θ + cos²θ = 1 · tan θ = sin θ / cos θ' }
+];
+const CARDS = [
+  { q: 'At what angle is projectile range maximum?', a: '45° (without air resistance). R = u²·sin2θ / g is largest when sin2θ = 1.' },
+  { q: 'What does the period of a pendulum depend on?', a: 'Only length and gravity: T = 2π√(L/g). Not mass, not (much) amplitude.' },
+  { q: 'If voltage doubles and resistance stays the same, current…?', a: 'Doubles. V = IR, so I = V/R.' },
+  { q: 'A lens forms an image with v < 0. Real or virtual?', a: 'Virtual — upright, on the same side as the object.' },
+  { q: 'What is the pH of a neutral solution at 25 °C?', a: 'pH 7. [H⁺] = 10⁻⁷ mol/L.' },
+  { q: 'When does a quadratic have no real roots?', a: 'When the discriminant b² − 4ac is negative.' },
+  { q: 'sin 45° = cos 45° = ?', a: '√2/2 ≈ 0.707.' },
+  { q: 'In a titration, what is the equivalence point?', a: 'Moles of acid = moles of base. For 25 mL 0.080 M HCl + 0.100 M NaOH, that is 20.0 mL, pH 7.' },
+  { q: 'Energy at the top of a pendulum swing is…?', a: 'All potential energy. At the bottom it is all kinetic.' },
+  { q: 'Power in a circuit can also be written as…?', a: 'P = I²R and P = V²/R.' }
+];
+const I18N = {
+  en: { hero_title: 'Learn science by playing it.', hero_lede: 'Physics, Chemistry and Maths you can touch — fire a cannon, swing a pendulum, wire a circuit. Built for Class 9–12, JEE and MHT CET, in the NCERT spirit of learning by doing.', hero_cta: 'Start Learning', daily_title: 'Today’s challenge' },
+  mr: { hero_title: 'विज्ञान खेळून शिका.', hero_lede: 'भौतिकशास्त्र, रसायनशास्त्र आणि गणित — तोफ डागा, लंबक हलवा, परिपथ जोडा. इयत्ता ९–१२, JEE आणि MHT CET साठी, NCERT च्या “करून शिका” भावनेने.', hero_cta: 'शिकायला सुरुवात करा', daily_title: 'आजचे आव्हान' },
+  hi: { hero_title: 'विज्ञान को खेलकर सीखें।', hero_lede: 'भौतिकी, रसायन और गणित — तोप चलाएँ, लोलक झुलाएँ, परिपथ बनाएँ। कक्षा ९–१२, JEE और MHT CET के लिए, NCERT की “करके सीखो” भावना से।', hero_cta: 'सीखना शुरू करें', daily_title: 'आज की चुनौती' }
+};
+function renderPaths() {
+  const g = document.getElementById('path-grid'); if (!g) return; g.innerHTML = '';
+  PATHS.forEach(p => {
+    const d = el('div', 'path-card');
+    d.innerHTML = '<h3>' + p.cls + '</h3><p>' + p.ch + '</p><p>' + p.note + '</p>' +
+      p.sims.map(id => { const s = SIMS.find(x => x.id === id); return s ? '<a href="#/' + id + '">' + s.title + ' →</a>' : ''; }).join('<br>');
+    g.appendChild(d);
+  });
+}
+function renderFormulas() {
+  const l = document.getElementById('formula-list'); if (!l) return; l.innerHTML = '';
+  FORMULAS.forEach(f => { const d = el('div', 'formula'); d.innerHTML = '<b>' + f.t + ':</b> ' + f.f; l.appendChild(d); });
+}
+let cardIdx = 0, cardFlipped = false;
+function showCard() {
+  const c = CARDS[cardIdx];
+  const q = document.getElementById('flash-q'), a = document.getElementById('flash-a');
+  if (!q) return;
+  q.textContent = c.q; a.textContent = cardFlipped ? c.a : 'Tap to reveal the answer…';
+}
+function renderDaily() {
+  const elT = document.getElementById('daily-text'); if (!elT) return;
+  const day = Math.floor(Date.now() / 86400000);
+  const sim = SIMS[day % SIMS.length];
+  elT.innerHTML = '<b>' + sim.title + ':</b> ' + sim.challenge + ' <a href="#/' + sim.id + '">Play it →</a>';
+}
+function renderLeader() {
+  const l = document.getElementById('leader-list'); if (!l || !Game.state) return;
+  const s = Game.state;
+  l.innerHTML = '<li>⭐ <b>' + s.score + ' points</b> · Level ' + Game.level() + ' · 🔥 ' + s.streak + ' streak</li>' +
+    '<li>🏅 Badges: ' + (s.badges.length ? s.badges.length + ' / 7 sims — ' + s.badges.join(', ') : 'none yet') + '</li>' +
+    '<li>Sims completed: ' + s.badges.length + ' of 7</li>';
+}
+function setLang(lang) {
+  const dict = I18N[lang] || I18N.en;
+  document.querySelectorAll('[data-i18n]').forEach(e => { const k = e.getAttribute('data-i18n'); if (dict[k]) e.textContent = dict[k]; });
+  document.querySelectorAll('.lang-btn').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.lang === lang)));
+  try { localStorage.setItem('arjun-lang', lang); } catch (e) {}
+}
+if (typeof document !== 'undefined' && document.getElementById) {
+  renderPaths(); renderFormulas(); renderDaily(); renderLeader(); showCard();
+  document.getElementById('flash-card').addEventListener('click', () => { cardFlipped = !cardFlipped; showCard(); });
+  document.getElementById('flash-next').addEventListener('click', () => { cardIdx = (cardIdx + 1) % CARDS.length; cardFlipped = false; showCard(); });
+  document.getElementById('flash-prev').addEventListener('click', () => { cardIdx = (cardIdx - 1 + CARDS.length) % CARDS.length; cardFlipped = false; showCard(); });
+  document.querySelectorAll('.lang-btn').forEach(b => b.addEventListener('click', () => setLang(b.dataset.lang)));
+  try { const saved = localStorage.getItem('arjun-lang'); if (saved && I18N[saved]) setLang(saved); } catch (e) {}
+  document.getElementById('btn-demo').addEventListener('click', function () {
+    const on = document.body.classList.toggle('demo-on');
+    this.textContent = on ? 'Turn off Teacher Demo Mode' : 'Turn on Teacher Demo Mode';
+    document.getElementById('demo-note').textContent = on ? 'Demo mode on: big canvas and numbers, points hidden from the score bar — project this and ask the class to predict before every fire.' : 'Demo tip: start with Projectile Motion, fire once at 45°, then ask the class to predict what happens at 30° before you fire again.';
+  });
+  // offline: cache the site so it works again on a patchy connection
+  if (typeof navigator !== 'undefined' && 'serviceWorker' in navigator && location.protocol.indexOf('http') === 0) {
+    navigator.serviceWorker.register('sw.js').catch(function () {});
+  }
 }

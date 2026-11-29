@@ -18,8 +18,16 @@ nothing is needed from a server — there is no backend).
 
 ## What is in it
 
-- Home playground: searchable library of 7 game-sims, points / levels / streaks / badges
-  saved in localStorage, guide character **Arjun** (original SVG character).
+- Home playground: clean first page (one hero, one “Start Learning” button), searchable
+  library of 7 game-sims, points / levels / streaks / badges saved in localStorage,
+  guide character **Arjun** (original SVG character).
+- Class paths: Class 9, 10, 11, 12, JEE, MHT CET — mapped to NCERT / CBSE chapters,
+  NEP 2020 competency-based learning, learning by doing.
+- Study tools: formula sheets, flip revision cards, teacher demo mode (big canvas,
+  big numbers), daily challenge (changes every day), personal-best board.
+- Languages: English, Marathi (मराठी) and Hindi (हिन्दी) for the home page.
+- Offline: a service worker (`sw.js`) caches the site shell for patchy connections.
+  Made by Dhananjay Misal — see the footer on the site for Instagram, LinkedIn and X.
 - Each sim opens on picture tiles (Intro / Vectors / Energy / Lab …) — tap one and
   you are straight into play, no instructions first.
 - Sims (all Canvas, Play/Pause/Reset, sliders on the right, live linked numbers):

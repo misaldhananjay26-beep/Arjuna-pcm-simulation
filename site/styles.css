@@ -107,3 +107,42 @@ footer b{color:var(--ink)}
   .hero h1{font-size:32px}
   .sim-layout{grid-template-columns:1fr}
 }
+
+/* ---- clean first page (v2): generous whitespace, one hero, one action ---- */
+.hero-clean{max-width:720px;margin:0 auto;text-align:center;padding:56px 0 8px}
+.hero-clean h1{font-size:52px;letter-spacing:-.5px}
+.hero-clean .lede{font-size:19px;color:var(--ink-soft);max-width:560px;margin:12px auto 0}
+.hero-clean .play-cta{margin-top:22px;padding:13px 30px;font-size:17px}
+.lang-row{display:flex;gap:6px;justify-content:center;margin-top:18px;flex-wrap:wrap}
+.lang-btn{border:1.5px solid var(--line-dark);background:var(--card);border-radius:999px;padding:6px 14px;font-weight:600}
+.lang-btn[aria-pressed=true]{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+.hero-arjun{margin-top:26px}
+.hero-arjun .arjun-face{width:110px;height:110px}
+.daily{max-width:720px;margin:26px auto 0;background:var(--card);border:2px solid var(--ink);border-radius:var(--radius);box-shadow:var(--shadow);padding:14px 18px;text-align:left}
+.daily b{font-family:Georgia,serif;font-size:17px}
+.section{margin:44px 0 0}
+.section h2{font-size:28px;text-align:center}
+.section .sub{text-align:center;color:var(--ink-soft);max-width:620px;margin:6px auto 0}
+.paths{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin-top:18px}
+.path-card{background:var(--card);border:2px solid var(--ink);border-radius:var(--radius);padding:14px;box-shadow:var(--shadow);text-align:left}
+.path-card h3{font-size:18px}
+.path-card p{font-size:13.5px;color:var(--ink-soft);margin:4px 0 8px}
+.path-card a{font-weight:700;color:var(--phys);text-decoration:none}
+.tools-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(280px,1fr));gap:16px;margin-top:18px}
+.tool-card{background:var(--card);border:2px solid var(--ink);border-radius:var(--radius);box-shadow:var(--shadow);padding:16px}
+.tool-card h3{font-size:19px}
+.formula{border-top:1.5px solid var(--line);padding:8px 0;font-size:14.5px}
+.formula b{font-family:Georgia,serif}
+.flash{border:2px solid var(--ink);border-radius:12px;background:#fff8dd;padding:20px;min-height:120px;cursor:pointer;text-align:center}
+.flash .q{font-family:Georgia,serif;font-size:19px;font-weight:700}
+.flash .a{font-size:15px;color:var(--ink-soft);margin-top:8px}
+.flash-nav{display:flex;gap:8px;margin-top:10px;justify-content:center}
+.leader{font-size:14.5px}
+.leader li{margin:4px 0}
+.demo-on .stage canvas{min-height:460px}
+.demo-on body{font-size:18px}
+.demo-on .readout .v{font-size:24px}
+.socials{display:flex;gap:14px;flex-wrap:wrap;margin-top:8px}
+.socials a{color:var(--ink);font-weight:700}
+.credit{font-size:15px}
+@media (max-width:640px){ .hero-clean h1{font-size:36px} .hero-clean{padding-top:36px} }
