@@ -347,7 +347,11 @@ const SIMS = [
   { id:'projectile', title:'Projectile Motion', subject:'physics', grade:'Class 11 · JEE', guide:'kabir',
     blurb:'Blast a pumpkin out of a cannon and hit the target. Change the angle and speed — the arc, the vectors and the numbers all follow.',
     challenge:'Hit the target exactly: land within 1.0 m of the flag.', tip:'Drag the cannon barrel to aim. Fire once, watch the old arc stay — then change just ONE thing and fire again.',
-    modes:[{k:'intro',label:'Intro',desc:'Just you, the cannon and the target.'},{k:'vectors',label:'Vectors',desc:'Velocity and gravity arrows on the pumpkin.'},{k:'drag',label:'Drag',desc:'Air resistance slows the pumpkin down.'}] },
+    modes:[{k:'intro',label:'Intro',desc:'Just you, the cannon and the target.'},{k:'vectors',label:'Vectors',desc:'Velocity and gravity arrows on the pumpkin.'},{k:'drag',label:'Drag',desc:'Air resistance slows the pumpkin down.'},{k:'lab',label:'Lab',desc:'Set values by dragging — the panel only reads them back.'}] },
+  { id:'godot-projectile', title:'3D Projectile Lab (Godot)', subject:'physics', grade:'Class 11 · JEE', guide:'kabir',
+    blurb:'The same cannon, now in real 3D — built with the Godot game engine. A 3D cannon on a pedestal, Kabir cheering by the target, real physics collisions, dust and sound.',
+    challenge:'Hit the 3D target flag: land within 2.5 m of it in the Godot lab.', tip:'Everything lives inside the 3D lab — angle, speed, launch height, gravity, target and Fire. It needs WebGL and downloads ~38 MB once.',
+    modes:[{k:'play',label:'Play 3D',desc:'The full 3D lab, powered by Godot 4.7.2.'}] },
   { id:'pendulum', title:'Pendulum Lab', subject:'physics', grade:'Class 11', guide:'kabir',
     blurb:'Drag the bob, let go, and watch it swing. Length, gravity and friction decide the period — and the energy bars trade places.',
     challenge:'Make the period exactly 2.0 s (within 0.05 s) by choosing the right length.', tip:'Drag the blue bob sideways and let go. Longer string = slower swing. Try the Energy mode to see KE and PE swap.',
@@ -371,9 +375,32 @@ const SIMS = [
   { id:'unitcircle', title:'Unit Circle', subject:'maths', grade:'Class 11', guide:'meera',
     blurb:'Drag the point around the circle and watch sin, cos and tan grow and shrink — the waves draw themselves as you go.',
     challenge:'Find an angle where sin θ = cos θ (within 0.01).', tip:'Drag the point on the circle. At 45° the two bars are exactly the same height. Why?',
-    modes:[{k:'intro',label:'Intro',desc:'Drag the point.'},{k:'lab',label:'Lab',desc:'Sine and cosine waves.'}] }
+    modes:[{k:'intro',label:'Intro',desc:'Drag the point.'},{k:'lab',label:'Lab',desc:'Sine and cosine waves.'}] },
+  { id:'skatepark', title:'Energy Skate Park', subject:'physics', grade:'Class 11', guide:'kabir',
+    blurb:'Drag a skater onto the track and watch energy swap between kinetic and potential — pie chart, speed and path included.',
+    challenge:'With friction at 0, the skater climbs back to (almost) its starting height.', tip:'Drag the skater onto the track — the red dot under the board snaps on. Then try the Loop track.',
+    modes:[{k:'intro',label:'Intro',desc:'U-track, skater and pie chart.'},{k:'measure',label:'Measure',desc:'V-track, energy panel and probe.'},{k:'graphs',label:'Graphs',desc:'Energy against position.'},{k:'playground',label:'Playground',desc:'Build your own skate park.'}] },
+  { id:'balancing', title:'Balancing Chemical Equations', subject:'chemistry', grade:'Class 10 · 11', guide:'priya',
+    blurb:'Spin the coefficients until the atoms in match the atoms out. Molecules jiggle, the boxes keep score — then play the game.',
+    challenge:'Balance Make Ammonia: 1 : 3 : 2.', tip:'Count one element at a time. The atom counts under the boxes tell you which side is short.',
+    modes:[{k:'intro',label:'Intro',desc:'Make Ammonia, Separate Water, Combust Methane.'},{k:'equations',label:'Equations',desc:'Six reactions to balance.'},{k:'game',label:'Game',desc:'Levels, stars and a score.'}] },
+  { id:'graphinglines', title:'Graphing Lines', subject:'maths', grade:'Class 9 · 10', guide:'meera',
+    blurb:'Drag two points on the grid and the line, the rise/run arrows and the formula all follow — snap to whole numbers.',
+    challenge:'Make a line with slope exactly 2.', tip:'Drag P1 and P2 — they snap to integer grid points. Slope = rise ÷ run.',
+    modes:[{k:'slope',label:'Slope',desc:'Rise over run.'},{k:'slope-intercept',label:'Slope-Intercept',desc:'y = mx + b spinners.'},{k:'point-slope',label:'Point-Slope',desc:'Pivot the line on P1.'},{k:'game',label:'Line Game',desc:'Match the red target line.'}] }
 ];
 const SUBJ = { physics:{label:'Physics', cls:'phys'}, chemistry:{label:'Chemistry', cls:'chem'}, maths:{label:'Maths', cls:'math'} };
+/* PhET-style library: sims flagged NEW get a diagonal pink ribbon. */
+const NEW_SIMS = ['godot-projectile'];
+/* Grade-level tags, parsed from the sim's grade line (Class 9/10/11/12, JEE, MHT CET). */
+function simGrades(sim) {
+  const g = [], t = sim.grade || '';
+  if (/9/.test(t)) g.push('Class 9'); if (/10/.test(t)) g.push('Class 10');
+  if (/11/.test(t)) g.push('Class 11'); if (/12/.test(t)) g.push('Class 12');
+  if (/JEE/.test(t)) g.push('JEE'); if (/CET/.test(t)) g.push('MHT CET');
+  return g;
+}
+const FILTER = { subjects: [], grades: [], release: 'all', q: '', sort: 'newest', view: 'grid' };
 
 /* ---------- tiny helpers ---------- */
 const $ = s => document.querySelector(s);
@@ -430,21 +457,28 @@ function thumbSVG(sim) {
     lens: '<rect width="300" height="120" fill="#eef4ff"/><ellipse cx="150" cy="60" rx="10" ry="44" fill="#bfe3ff" stroke="#3949ab" stroke-width="2"/><path d="M60 88 L60 44 M60 88 L54 88 M60 44 L66 44" stroke="#c2410c" stroke-width="4"/><path d="M240 88 L240 76" stroke="#3949ab" stroke-width="4"/>',
     titration: '<rect width="300" height="120" fill="#fffdf4"/><path d="M120 30 h60 v30 l-18 40 h-24 l-18 -40 z" fill="#f48fb1" stroke="#26221a" stroke-width="2"/><rect x="140" y="8" width="20" height="26" fill="#bfe3ff" stroke="#26221a"/>',
     quadratic: '<rect width="300" height="120" fill="#fffdf4"/><path d="M40 20 Q150 110 260 20" stroke="#b45309" stroke-width="4" fill="none"/><line x1="150" y1="8" x2="150" y2="112" stroke="#ddd" stroke-width="1"/><line x1="20" y1="60" x2="280" y2="60" stroke="#ddd" stroke-width="1"/>',
-    unitcircle: '<rect width="300" height="120" fill="#fffdf4"/><circle cx="150" cy="60" r="46" fill="none" stroke="#b45309" stroke-width="3"/><line x1="150" y1="60" x2="182" y2="20" stroke="#3949ab" stroke-width="3"/><circle cx="182" cy="20" r="6" fill="#c2410c"/>'
+    unitcircle: '<rect width="300" height="120" fill="#fffdf4"/><circle cx="150" cy="60" r="46" fill="none" stroke="#b45309" stroke-width="3"/><line x1="150" y1="60" x2="182" y2="20" stroke="#3949ab" stroke-width="3"/><circle cx="182" cy="20" r="6" fill="#c2410c"/>',
+    skatepark: '<rect width="300" height="120" fill="#bfe3ff"/><path d="M40 110 Q150 30 260 110" stroke="#616161" stroke-width="10" fill="none"/><circle cx="150" cy="52" r="10" fill="#c2410c"/><path d="M150 62 L150 78 M150 66 L140 74 M150 66 L160 74 M150 78 L144 96 M150 78 L156 96" stroke="#26221a" stroke-width="3"/><text x="150" y="116" font-size="11" fill="#26221a" font-weight="bold">SKATE PARK</text>',
+    balancing: '<rect width="300" height="120" fill="#e3f2fd"/><rect x="30" y="30" width="100" height="60" fill="#fff" stroke="#26221a" stroke-width="2"/><rect x="170" y="30" width="100" height="60" fill="#fff" stroke="#26221a" stroke-width="2"/><circle cx="70" cy="60" r="10" fill="#3949ab"/><circle cx="95" cy="60" r="10" fill="#c2410c"/><circle cx="215" cy="60" r="10" fill="#2e7d32"/><text x="150" y="60" font-size="22" fill="#26221a" font-weight="bold">→</text>',
+    graphinglines: '<rect width="300" height="120" fill="#fff8e1"/><line x1="150" y1="8" x2="150" y2="112" stroke="#ddd"/><line x1="20" y1="60" x2="280" y2="60" stroke="#ddd"/><path d="M60 100 L240 20" stroke="#26221a" stroke-width="4"/><circle cx="120" cy="80" r="7" fill="#7e57c2"/><circle cx="200" cy="40" r="7" fill="#c0ca33"/>',
+    'godot-projectile': '<rect width="300" height="120" fill="#7ec8f7"/><rect y="96" width="300" height="24" fill="#4caf50"/><rect x="48" y="78" width="34" height="18" fill="#1565c0"/><path d="M62 78 L118 40" stroke="#d32f2f" stroke-width="12" stroke-linecap="round"/><path d="M118 38 Q190 4 252 84" stroke="#3949ab" stroke-width="3" fill="none" stroke-dasharray="5 4"/><circle cx="252" cy="84" r="8" fill="#ff9800" stroke="#7a4a00" stroke-width="2"/><rect x="246" y="52" width="4" height="32" fill="#26221a"/><rect x="250" y="52" width="18" height="12" fill="#c2410c"/><text x="150" y="116" font-size="11" fill="#26221a" font-weight="bold">3D · GODOT</text>'
   };
   return '<svg viewBox="0 0 300 120" preserveAspectRatio="xMidYMid slice" aria-hidden="true">' + (scenes[sim.id] || '') + '</svg>';
 }
 function renderCards(grid, list) {
   grid.innerHTML = '';
+  grid.classList.toggle('list-view', FILTER.view === 'list');
   list.forEach(s => {
     const card = el('article', 'card');
-    card.innerHTML = '<div class="thumb">' + thumbSVG(s) + '</div><div class="card-body">' +
+    const ribbon = NEW_SIMS.indexOf(s.id) >= 0 ? '<span class="new-ribbon">NEW!</span>' : '';
+    card.innerHTML = '<div class="thumb">' + ribbon + thumbSVG(s) + '<button class="zoom-plus" aria-label="Preview ' + s.title + '" title="Preview">+</button></div><div class="card-body">' +
       '<span class="tag ' + SUBJ[s.subject].cls + '">' + SUBJ[s.subject].label + ' · ' + s.grade + '</span>' +
+      '<span class="badges"><span class="badge">HTML5</span><span class="badge">Sound</span><span class="badge">Keyboard</span></span>' +
       '<h3>' + s.title + '</h3><p>' + s.blurb + '</p>' +
       '<a class="open-btn" href="#/' + s.id + '">▶ Play</a></div>';
     grid.appendChild(card);
   });
-  if (!grid.children.length) grid.innerHTML = '<p>No sims match that search. Try “cannon”, “pH” or “circle”.</p>';
+  if (!grid.children.length) grid.innerHTML = '<p>No sims match those filters. Try clearing a filter — or see the Coverage list for topics we have not built yet.</p>';
 }
 function renderLibrary(filter, q) {
   const list = SIMS.filter(s => (filter === 'all' || s.subject === filter) && (!q || (s.title + ' ' + s.blurb).toLowerCase().includes(q)));
@@ -452,6 +486,136 @@ function renderLibrary(filter, q) {
   const bg = document.getElementById('browse-grid'); if (bg) renderCards(bg, list);
   const bc = document.getElementById('browse-count');
   if (bc) bc.textContent = list.length + ' of ' + SIMS.length + ' simulations — Physics ' + SIMS.filter(x => x.subject === 'physics').length + ' · Chemistry ' + SIMS.filter(x => x.subject === 'chemistry').length + ' · Maths ' + SIMS.filter(x => x.subject === 'maths').length;
+}
+
+/* ---------- PhET-style library: subject rows + filter page ---------- */
+function subjectCounts() {
+  const c = { physics: 0, chemistry: 0, maths: 0, space: 0 };
+  SIMS.forEach(s => {
+    c[s.subject] = (c[s.subject] || 0) + 1;
+    if (['orbits', 'gravitation', 'projectile', 'godot-projectile'].indexOf(s.id) >= 0) c.space++;
+  });
+  return c;
+}
+function renderSubjectRows() {
+  const host = document.getElementById('subject-rows'); if (!host) return;
+  const rows = [
+    { key: 'physics', title: 'Physics', cls: 'phys', list: SIMS.filter(s => s.subject === 'physics') },
+    { key: 'chemistry', title: 'Chemistry', cls: 'chem', list: SIMS.filter(s => s.subject === 'chemistry') },
+    { key: 'maths', title: 'Maths', cls: 'math', list: SIMS.filter(s => s.subject === 'maths') }
+  ];
+  host.innerHTML = '';
+  rows.forEach(r => {
+    const row = el('section', 'subj-row');
+    row.innerHTML = '<div class="subj-row-head"><h2>' + r.title + '</h2><a class="explore-more" href="#/browse" data-subj="' + r.key + '">EXPLORE MORE →</a></div><div class="strip"></div>';
+    const strip = row.querySelector('.strip');
+    r.list.slice(0, 8).forEach(s => {
+      const card = el('article', 'strip-card');
+      card.innerHTML = '<div class="thumb">' + thumbSVG(s) + '<button class="zoom-plus" aria-label="Preview ' + s.title + '">+</button></div><h3>' + s.title + '</h3>';
+      card.addEventListener('click', () => { location.hash = '#/' + s.id; });
+      strip.appendChild(card);
+    });
+    host.appendChild(row);
+  });
+  host.querySelectorAll('.explore-more').forEach(a => a.addEventListener('click', () => {
+    FILTER.subjects = [a.dataset.subj]; FILTER.grades = []; FILTER.release = 'all'; FILTER.q = '';
+    if (typeof renderFilterAccordions === 'function') renderFilterAccordions();
+    if (typeof applyBrowseFilters === 'function') applyBrowseFilters();
+  }));
+}
+function gradeCounts() {
+  const g = { 'Class 9': 0, 'Class 10': 0, 'Class 11': 0, 'Class 12': 0, 'JEE': 0, 'MHT CET': 0 };
+  SIMS.forEach(s => simGrades(s).forEach(x => { if (g[x] !== undefined) g[x]++; }));
+  return g;
+}
+function renderFilterAccordions() {
+  const host = document.getElementById('filter-acc'); if (!host) return;
+  const sc = subjectCounts(), gc = gradeCounts();
+  const grp = (title, open, inner) => '<details class="acc"' + (open ? ' open' : '') + '><summary>' + title + '</summary><div class="acc-body">' + inner + '</div></details>';
+  const cb = (group, val, label, count, checked, dis) =>
+    '<label class="acc-check"><input type="checkbox" data-group="' + group + '" value="' + val + '"' + (checked ? ' checked' : '') + (dis ? ' disabled' : '') + '> ' + label + ' <span class="count">(' + count + ')</span></label>';
+  host.innerHTML =
+    grp('SUBJECT', true,
+      cb('subject', 'physics', 'Physics', sc.physics, FILTER.subjects.indexOf('physics') >= 0) +
+      cb('subject', 'chemistry', 'Chemistry', sc.chemistry, FILTER.subjects.indexOf('chemistry') >= 0) +
+      cb('subject', 'maths', 'Maths', sc.maths, FILTER.subjects.indexOf('maths') >= 0) +
+      cb('subject', 'space', 'Earth & Space', sc.space, FILTER.subjects.indexOf('space') >= 0) +
+      cb('subject', 'biology', 'Biology', 0, false, true) + '<p class="note">Biology: not built yet — see Coverage.</p>') +
+    grp('GRADE LEVEL', false,
+      Object.keys(gc).map(k => cb('grade', k, k, gc[k], FILTER.grades.indexOf(k) >= 0)).join('')) +
+    grp('COMPATIBILITY', false,
+      cb('compat', 'html5', 'HTML5', SIMS.length, false) + cb('compat', 'keyboard', 'Keyboard', SIMS.length, false) + cb('compat', 'sound', 'Sound', SIMS.length, false) +
+      '<p class="note">Every Arjuna sim runs in the browser, works with a keyboard, and has sound with a mute toggle.</p>') +
+    grp('RELEASE TYPE', false,
+      cb('release', 'new', 'New sims', NEW_SIMS.length, FILTER.release === 'new') +
+      cb('release', 'all', 'All sims', SIMS.length, FILTER.release === 'all')) +
+    grp('INCLUSIVE FEATURES', false,
+      cb('feat', 'sound', 'Sound', SIMS.length, false) + cb('feat', 'keyboard', 'Keyboard / Alternative Input', SIMS.length, false) + cb('feat', 'zoom', 'Pan and Zoom', SIMS.length, false) +
+      '<p class="note">All Audio toggle lives in the transport bar of every sim.</p>') +
+    grp('LOCALE', false,
+      cb('locale', 'en', 'English', SIMS.length, false) + cb('locale', 'mr', 'मराठी', SIMS.length, false) + cb('locale', 'hi', 'हिन्दी', SIMS.length, false) +
+      '<p class="note">Home page, guides and tips switch language; sim internals are in English for now.</p>');
+  host.querySelectorAll('input[type=checkbox]').forEach(c => c.addEventListener('change', () => {
+    const g = c.dataset.group;
+    if (g === 'subject') FILTER.subjects = Array.from(host.querySelectorAll('input[data-group=subject]:checked')).map(x => x.value);
+    else if (g === 'grade') FILTER.grades = Array.from(host.querySelectorAll('input[data-group=grade]:checked')).map(x => x.value);
+    else if (g === 'release') FILTER.release = c.value;
+    applyBrowseFilters();
+  document.querySelectorAll('.subj-tile').forEach(t => t.addEventListener('click', () => {
+    FILTER.subjects = [t.dataset.subj]; FILTER.grades = []; FILTER.release = 'all'; FILTER.q = '';
+    renderFilterAccordions(); applyBrowseFilters();
+  }));
+  const cnt = document.getElementById('counters');
+  if (cnt) cnt.textContent = SIMS.length + ' simulations · 3 languages · Class 9–12, JEE & MHT CET · Free — no account, no paywall';
+  document.querySelectorAll('.tile-count[data-count]').forEach(el => {
+    const sc = subjectCounts(); const k = el.dataset.count;
+    el.textContent = (k === 'space' ? sc.space : (sc[k] || 0)) + ' sims';
+  });
+  const slowRadio = document.getElementById('speed-slow');
+  if (slowRadio) slowRadio.addEventListener('change', () => { slowMode = true; const sb = document.getElementById('btn-speed'); if (sb) { sb.setAttribute('aria-pressed', 'true'); sb.textContent = 'Slow motion (½×)'; } });
+  document.querySelectorAll('.speed-radios input[name="speed"]').forEach(r => r.addEventListener('change', () => { if (r.id !== 'speed-slow') { slowMode = false; const sb = document.getElementById('btn-speed'); if (sb) { sb.setAttribute('aria-pressed', 'false'); sb.textContent = 'Normal speed'; } } }));
+  }));
+}
+function applyBrowseFilters() {
+  let list = SIMS.slice();
+  if (FILTER.subjects.length) list = list.filter(s => FILTER.subjects.some(f =>
+    f === 'space' ? ['orbits', 'gravitation', 'projectile', 'godot-projectile'].indexOf(s.id) >= 0 : s.subject === f));
+  if (FILTER.grades.length) list = list.filter(s => simGrades(s).some(g => FILTER.grades.indexOf(g) >= 0));
+  if (FILTER.release === 'new') list = list.filter(s => NEW_SIMS.indexOf(s.id) >= 0);
+  if (FILTER.q) list = list.filter(s => (s.title + ' ' + s.blurb).toLowerCase().indexOf(FILTER.q) >= 0);
+  if (FILTER.sort === 'az') list.sort((a, b) => a.title.localeCompare(b.title));
+  else if (FILTER.sort === 'za') list.sort((a, b) => b.title.localeCompare(a.title));
+  else if (FILTER.sort === 'newest') list.sort((a, b) => (NEW_SIMS.indexOf(b.id) >= 0) - (NEW_SIMS.indexOf(a.id) >= 0));
+  const grid = document.getElementById('browse-grid'); if (grid) renderCards(grid, list);
+  const rc = document.getElementById('results-count');
+  if (rc) rc.textContent = list.length + ' result' + (list.length === 1 ? '' : 's');
+}
+/* Draggable toolbox (PhET): a blue Time/Range/Height box and a yellow tape
+   measure the learner can drag into the scene. Opt-in, never in the way. */
+function initToolbox() {
+  const stage = document.querySelector('.stage'); if (!stage || document.getElementById('tb-float')) return;
+  stage.style.position = 'relative';
+  const box = el('div', 'tb-float'); box.id = 'tb-float';
+  box.innerHTML = '<div class="tb-item tb-trh" id="tb-trh"><b>Time · Range · Height</b><span id="tb-trh-val">Fire once to fill this in.</span></div>' +
+    '<div class="tb-item tb-tape" id="tb-tape"><b>📏 Tape</b><span id="tb-tape-val">drag me across the scene</span></div>';
+  stage.appendChild(box);
+  box.querySelectorAll('.tb-item').forEach(item => {
+    item.addEventListener('pointerdown', e => {
+      const r = stage.getBoundingClientRect(), ir = item.getBoundingClientRect();
+      const dx = e.clientX - ir.left, dy = e.clientY - ir.top;
+      const move = ev => { item.style.left = Math.max(0, Math.min(r.width - ir.width, ev.clientX - r.left - dx)) + 'px'; item.style.top = Math.max(0, Math.min(r.height - ir.height, ev.clientY - r.top - dy)) + 'px'; };
+      const up = () => { removeEventListener('pointermove', move); removeEventListener('pointerup', up); };
+      addEventListener('pointermove', move); addEventListener('pointerup', up);
+      e.preventDefault();
+    });
+  });
+}
+/* Magnifier zoom (PhET, top-left of the stage): − / + rescale the scene. */
+let zoomLevel = 1;
+function applyZoom() {
+  const cv = document.getElementById('canvas');
+  if (cv) { cv.style.width = Math.round(zoomLevel * 100) + '%'; cv.style.maxWidth = 'none'; }
+  const z = document.getElementById('zoom-level'); if (z) z.textContent = Math.round(zoomLevel * 100) + '%';
 }
 
 /* ---------- router & sim shell ---------- */
@@ -462,7 +626,7 @@ function route() {
   const hash = location.hash || '#/';
   const home = document.getElementById('view-home'), browse = document.getElementById('view-browse'), simv = document.getElementById('view-sim');
   if (hash === '#/browse' || hash === '#browse') {
-    home.hidden = true; browse.hidden = false; simv.hidden = true; current = null; return;
+    home.hidden = true; browse.hidden = false; simv.hidden = true; current = null; applyBrowseFilters(); return;
   }
   const id = hash.replace('#/', '').replace('#', '');
   const sim = SIMS.find(s => s.id === id);
@@ -486,18 +650,56 @@ function glideTo(inp, out, target, unit, oninput) {
     if (p < 1) rafFn(frame);
   })((typeof performance !== 'undefined' && performance.now) ? performance.now() : Date.now());
 }
+/* PhET-style control row: label + TYPEABLE numeric box on the right, slider
+   with ◀ ▶ steppers at both ends, endpoint labels underneath. Every change
+   updates all linked views immediately — no Apply step. */
 function sliderRow(label, min, max, step, val, unit, oninput) {
   const d = el('div', 'ctl');
-  d.innerHTML = '<label><span>' + label + '</span><output>' + val + ' ' + unit + '</output></label>' +
+  d.innerHTML = '<label><span>' + label + '</span><span class="valbox"><input type="number" class="numbox" min="' + min + '" max="' + max + '" step="' + step + '" value="' + val + '" aria-label="' + label + ' value"><output>' + val + ' ' + unit + '</output></span></label>' +
     '<div class="ctl-row"><button type="button" class="step-btn" aria-label="Decrease ' + label + '">◀</button>' +
     '<input type="range" min="' + min + '" max="' + max + '" step="' + step + '" value="' + val + '">' +
-    '<button type="button" class="step-btn" aria-label="Increase ' + label + '">▶</button></div>';
-  const inp = d.querySelector('input'), out = d.querySelector('output');
-  inp.addEventListener('input', () => { out.textContent = inp.value + ' ' + unit; if (typeof Sound !== 'undefined') Sound.tick(); oninput(parseFloat(inp.value)); });
+    '<button type="button" class="step-btn" aria-label="Increase ' + label + '">▶</button></div>' +
+    '<div class="endpoints"><span>' + min + ' ' + unit + '</span><span>' + max + ' ' + unit + '</span></div>';
+  const inp = d.querySelector('input[type=range]'), out = d.querySelector('output'), num = d.querySelector('.numbox');
+  const setVal = v => {
+    v = Math.max(min, Math.min(max, v));
+    inp.value = String(v); num.value = String(v); out.textContent = v + ' ' + unit;
+    if (typeof Sound !== 'undefined') Sound.tick(); oninput(parseFloat(v));
+  };
+  inp.addEventListener('input', () => setVal(parseFloat(inp.value)));
+  num.addEventListener('change', () => { const v = parseFloat(num.value); if (isFinite(v)) setVal(v); else { num.value = inp.value; } });
   const btns = d.querySelectorAll('.step-btn');
-  if (btns[0]) btns[0].addEventListener('click', () => glideTo(inp, out, Math.max(min, parseFloat(inp.value) - step), unit, oninput));
-  if (btns[1]) btns[1].addEventListener('click', () => glideTo(inp, out, Math.min(max, parseFloat(inp.value) + step), unit, oninput));
+  if (btns[0]) btns[0].addEventListener('click', () => glideTo(inp, out, Math.max(min, parseFloat(inp.value) - step), unit, v => { num.value = String(v); oninput(v); }));
+  if (btns[1]) btns[1].addEventListener('click', () => glideTo(inp, out, Math.min(max, parseFloat(inp.value) + step), unit, v => { num.value = String(v); oninput(v); }));
   return d;
+}
+/* PhET spinner box: ▲▼ triangles stepping an exact integer (balancing equations). */
+function spinnerRow(label, val, min, max, oninput) {
+  const d = el('div', 'ctl');
+  d.innerHTML = '<label><span>' + label + '</span></label><div class="spinner"><button type="button" aria-label="Increase ' + label + '">▲</button><span class="spin-val" role="status">' + val + '</span><button type="button" aria-label="Decrease ' + label + '">▼</button></div>';
+  const vEl = d.querySelector('.spin-val');
+  let v = val;
+  const set = nv => { v = Math.max(min, Math.min(max, nv)); vEl.textContent = String(v); oninput(v); };
+  const btns = d.querySelectorAll('button');
+  btns[0].addEventListener('click', () => set(v + 1));
+  btns[1].addEventListener('click', () => set(v - 1));
+  d.setValue = set;
+  return d;
+}
+/* PhET radio row: Total / Components style choice. */
+function radioRow(label, options, val, onchg) {
+  const d = el('div', 'ctl');
+  d.innerHTML = '<label><span>' + label + '</span></label><div class="radios" role="radiogroup" aria-label="' + label + '">' +
+    options.map(o => '<label class="radio-opt"><input type="radio" name="rr-' + label.replace(/[^a-z0-9]/gi, '') + '" value="' + o[1] + '"' + (String(o[1]) === String(val) ? ' checked' : '') + '> ' + o[0] + '</label>').join('') + '</div>';
+  d.querySelectorAll('input[type=radio]').forEach(r => r.addEventListener('change', () => onchg(r.value)));
+  return d;
+}
+/* Transport state: PhET's Step button is enabled ONLY while paused. */
+let pausedState = true;
+function setPaused(v) {
+  pausedState = !!v;
+  const sb = document.getElementById('btn-step');
+  if (sb) { sb.disabled = !pausedState; sb.classList.toggle('disabled', !pausedState); }
 }
 function selectRow(label, options, val, onchg) {
   const d = el('div', 'ctl');
@@ -513,6 +715,11 @@ function checkRow(label, checked, onchg) {
   return d;
 }
 function setReadouts(list) {
+  const tb = document.getElementById('tb-trh-val');
+  if (tb) {
+    const pick = k => { const r = list.find(x => x[0] === k); return r ? r[1] + ' ' + (r[2] || '') : '—'; };
+    tb.textContent = 'Time ' + pick('Flight time') + ' · Range ' + pick('Range') + ' · Height ' + pick('Max height');
+  }
   const box = document.getElementById('readouts'); box.innerHTML = '';
   list.forEach(r => {
     const d = el('div', 'readout');
@@ -528,8 +735,8 @@ function setTip(t, mood) {
 function renderSimTabs(sim) {
   const tabs = document.getElementById('sim-tabs'); if (!tabs) return; tabs.innerHTML = '';
   sim.modes.forEach(m => {
-    const b = el('button', '');
-    b.textContent = m.label;
+    const b = el('button', 'bb-tab');
+    b.innerHTML = '<span class="bb-thumb">' + thumbSVG(sim) + '</span><span>' + m.label + '</span>';
     b.setAttribute('aria-pressed', String(currentMode === m.k));
     b.addEventListener('click', () => { pendingMode = m.k; openSim(sim); });
     tabs.appendChild(b);
@@ -555,8 +762,8 @@ function modeTiles(sim, start) {
   currentMode = null; renderSimTabs(sim);
   if (!tiles) { enter(sim.modes[0].k); return; }
   tiles.innerHTML = '';
-  sim.modes.forEach(m => {
-    const b = el('button', 'mode-tile');
+  sim.modes.forEach((m, i) => {
+    const b = el('button', 'mode-tile' + (i === 0 ? ' big' : ''));
     b.innerHTML = '<span class="tile-thumb">' + thumbSVG(sim) + '</span>' +
       '<span class="tile-body"><h3>' + m.label + '</h3><p>' + m.desc + '</p></span>';
     b.addEventListener('click', () => enter(m.k));
@@ -565,6 +772,10 @@ function modeTiles(sim, start) {
 }
 function openSim(sim) {
   current = sim;
+  // Leaving the Godot 3D lab: remove its iframe and bring back the 2D stage.
+  const gf = document.getElementById('godot-frame'); if (gf) gf.remove();
+  const cv0 = document.getElementById('canvas'); if (cv0) cv0.style.display = '';
+  document.querySelectorAll('.transport, .readouts').forEach(e => { e.style.display = ''; });
   currentGuide = sim.guide || 'arjun';
   setGuide(currentGuide, 'idle');
   stepFn = null; eraseFn = null; slowMode = false;
@@ -584,44 +795,71 @@ function openSim(sim) {
   SIM_BUILDERS[sim.id](sim);
 }
 
-/* ---------- PROJECTILE ---------- */
+/* ---------- PROJECTILE — PhET screens: Intro / Vectors / Drag / Lab ----------
+   Rebuilt to the PhET study (2026-11-30). Original Arjuna code/art/text.
+   Scene: blue sky, dark-grey road with yellow dashed centre line, green grass
+   below, red/yellow cannon on a grey circular platform, scale man, red/white
+   target ring. Blue dotted trajectory persists until erased; a small blue
+   readout box (Time / Range / Height) appears after every shot.
+   Defaults per screen, exactly as studied:
+     Intro:   10 m platform, 15 m/s, 0°, target 15.0 m, Pumpkin 5 kg / 0.37 m,
+              Air Resistance off (Drag Coefficient 0.60 greyed)
+     Vectors: ground, 80°, 18 m/s, Cannonball, Air Resistance ON, Drag 0.47
+     Drag:    like Vectors + Drag Coefficient slider, Altitude, Diameter/Mass
+     Lab:     read-only Initial Values panel; Mass 17.60 kg (1–31),
+              Diameter 0.18 m, Gravity 9.81, Altitude 0 m greyed
+   The user's earlier bug stays fixed: launch height 0–20 m (slider + drag
+   the cannon vertically) and h-inclusive physics:
+     T = (u.sin + sqrt((u.sin)^2 + 2 g h)) / g,  R = u.cos * T,
+     Hmax = h + (u.sin)^2 / 2g.  h=0: 25 m/s, 45 deg, 9.8 -> 63.78/15.94/3.61
+     h=10: same shot -> 72.56/25.94/4.10 (verified by calculation). */
 function buildProjectile(sim) {
-  // v5 fix: the user could not make the object go HIGH — there was no height
-  // control and the physics assumed launch from the ground (h = 0). Now the
-  // cannon sits on a pedestal you can raise (slider 0–20 m, or drag the
-  // cannon itself up/down), and the physics includes h:
-  //   T = (u.sin + sqrt((u.sin)^2 + 2 g h)) / g,  R = u.cos * T,
-  //   Hmax = h + (u.sin)^2 / 2g.  h=0: 25 m/s, 45 deg, 9.8 -> R=63.78, H=15.94, T=3.61
-  //   h=10: same shot -> T=4.10, R=72.56, H=25.94 (verified by calculation).
-  const st = { u: 25, ang: 45, g: 9.8, h: 0, target: 64, mass: 5, dragK: 0.02, drag: false, vectors: false, shots: [], ball: null, t: 0, playing: false, flash: 0, dustT: null, dustX: 0 };
-  const W = 720, H = 420, ground = 360, ox = 70, oy = ground;
+  const PROJECTILES = {
+    pumpkin: { name: 'Pumpkin', mass: 5, dia: 0.37, col: '#ff9800' },
+    cannonball: { name: 'Cannonball', mass: 5, dia: 0.8, col: '#37474f' },
+    golfball: { name: 'Golf Ball', mass: 0.045, dia: 0.043, col: '#f5f5f5' },
+    bowling: { name: 'Bowling Ball', mass: 7.3, dia: 0.22, col: '#7b1fa2' }
+  };
+  const st = { u: 15, ang: 0, g: 9.8, h: 10, target: 15, mass: 5, dia: 0.37, proj: 'pumpkin',
+    dragK: 0.6, drag: false, altitude: 0, vecMode: 'total', accMode: 'total',
+    showVel: false, showAcc: false, showForce: false,
+    shots: [], ball: null, t: 0, playing: false, flash: 0, dustT: null, dustX: 0,
+    lastReadout: null, mode: 'intro' };
+  const W = 720, H = 420, roadY = 330, ground = 360, ox = 70, oy = ground;
   const pred = () => ArjunaCalc.projectile(st.u, st.ang, st.g, st.h);
   const scale = () => { const p = pred(); return Math.min(6.2, (W - 140) / Math.max(p.R, st.target + 8, 30), 300 / Math.max(p.H, 25)); };
   const pivot = () => ({ x: ox, y: oy - st.h * scale() - 14 });
+  const ui = {}; // named control references (no index-based access)
   function fire() {
     if (typeof Sound !== 'undefined') { Sound.boom(); Sound.whoosh(); }
     st.ball = { x: 0, y: st.h, vx: st.u * Math.cos(st.ang * Math.PI / 180), vy: st.u * Math.sin(st.ang * Math.PI / 180), trail: [[0, st.h]] };
-    st.t = 0; st.playing = true; st.flash = 6;
+    st.t = 0; st.playing = true; st.flash = 6; setPaused(false);
     document.getElementById('btn-play').textContent = '⏸ Pause';
   }
   function draw() {
     const c = ctxOf(), s = scale(), p = pred(), pv = pivot();
     const tNow = nowSec();
-    c.fillStyle = '#7ec8f7'; c.fillRect(0, 0, W, 300);
+    // sky, sun, clouds
+    c.fillStyle = '#7ec8f7'; c.fillRect(0, 0, W, roadY);
     c.fillStyle = '#ffd54f'; c.beginPath(); c.arc(620, 56, 26, 0, 7); c.fill();
     c.strokeStyle = 'rgba(255,213,79,.8)'; c.lineWidth = 3;
     for (let i = 0; i < 8; i++) { const a = tNow * 0.15 + i * Math.PI / 4; c.beginPath(); c.moveTo(620 + Math.cos(a) * 32, 56 + Math.sin(a) * 32); c.lineTo(620 + Math.cos(a) * 42, 56 + Math.sin(a) * 42); c.stroke(); }
     drawClouds(c, tNow, W);
+    // dark-grey road with yellow dashed centre line, green grass below
+    c.fillStyle = '#4a4a4a'; c.fillRect(0, roadY, W, ground - roadY);
+    c.fillStyle = '#ffd54f';
+    for (let x = 0; x < W; x += 44) c.fillRect(x, roadY + 13, 24, 4);
     c.fillStyle = '#4caf50'; c.fillRect(0, ground, W, H - ground);
     c.fillStyle = '#388e3c'; c.fillRect(0, ground, W, 6);
-    // height ruler on the left — 0 to 20 m, in the same scale as the scene
+    // height ruler 0–20 m
     c.fillStyle = '#26221a'; c.font = 'bold 12px sans-serif'; c.fillText('height', 18, ground - 20 * s - 8);
     c.strokeStyle = '#26221a'; c.lineWidth = 2; c.beginPath(); c.moveTo(34, ground); c.lineTo(34, ground - 20 * s); c.stroke();
     for (let m = 0; m <= 20; m += 5) { const y = ground - m * s; c.fillRect(28, y, 12, 2); c.font = '11px sans-serif'; c.fillText(m + ' m', 44, y + 4); }
-    // distance ruler along the ground
+    // distance ruler + "0 m" at the cannon
     c.fillStyle = '#26221a'; c.font = '12px sans-serif';
     for (let m = 0; m <= 90; m += 10) { const x = ox + m * s; if (x > W - 20) break; c.fillRect(x, ground, 1, 8); c.fillText(m + ' m', x - 10, ground + 22); }
-    // target: red-white rings + flag (draggable)
+    c.fillStyle = '#26221a'; c.font = 'bold 12px sans-serif'; c.fillText('0 m', ox - 8, ground + 22);
+    // target: red-white rings + flag (draggable), labelled with its distance
     const tx = ox + st.target * s;
     drawShadow(c, ox, ground + 2, 30); drawShadow(c, tx, ground + 2, 18); drawShadow(c, tx + 44, ground + 2, 8);
     c.fillStyle = '#fff'; c.beginPath(); c.arc(tx, ground - 4, 16, 0, 7); c.fill();
@@ -629,24 +867,26 @@ function buildProjectile(sim) {
     c.fillStyle = '#fff'; c.beginPath(); c.arc(tx, ground - 4, 5, 0, 7); c.fill();
     c.strokeStyle = '#26221a'; c.beginPath(); c.moveTo(tx + 16, ground - 4); c.lineTo(tx + 16, ground - 42); c.stroke();
     c.fillStyle = '#c2410c'; c.fillRect(tx + 16, ground - 42, 22, 14); c.fillStyle = '#fff'; c.font = 'bold 10px sans-serif'; c.fillText('TARGET', tx + 18, ground - 32);
+    c.fillStyle = '#26221a'; c.font = 'bold 12px sans-serif'; c.fillText(fmt(st.target, 1) + ' m', tx - 14, ground + 38);
     // scale man next to target
     c.strokeStyle = '#26221a'; c.lineWidth = 2;
     c.beginPath(); c.arc(tx + 44, ground - 34, 5, 0, 7); c.stroke();
     c.beginPath(); c.moveTo(tx + 44, ground - 29); c.lineTo(tx + 44, ground - 12); c.moveTo(tx + 44, ground - 24); c.lineTo(tx + 36, ground - 18); c.moveTo(tx + 44, ground - 24); c.lineTo(tx + 52, ground - 18); c.moveTo(tx + 44, ground - 12); c.lineTo(tx + 38, ground); c.moveTo(tx + 44, ground - 12); c.lineTo(tx + 50, ground); c.stroke();
     c.fillStyle = '#ff7043'; c.fillRect(tx + 39, ground - 26, 10, 8);
-    // old arcs persist for comparison
+    // old arcs persist for comparison (blue dotted, like PhET)
     st.shots.forEach(sh => {
-      c.strokeStyle = 'rgba(57,73,171,.45)'; c.setLineDash([4, 4]); c.beginPath();
+      c.strokeStyle = 'rgba(57,73,171,.55)'; c.setLineDash([4, 4]); c.beginPath();
       sh.forEach((pt, i) => { const x = ox + pt[0] * s, y = oy - pt[1] * s; i ? c.lineTo(x, y) : c.moveTo(x, y); });
       c.stroke(); c.setLineDash([]);
       const last = sh[sh.length - 1]; c.fillStyle = '#ff9800'; c.beginPath(); c.arc(ox + last[0] * s, oy - last[1] * s, 5, 0, 7); c.fill();
     });
     // pedestal (grows with launch height) + cannon, draggable barrel + height
+    c.fillStyle = '#9e9e9e'; c.beginPath(); c.ellipse(ox, ground + 2, 34, 7, 0, 0, 7); c.fill();
     c.fillStyle = '#8d6e63'; c.fillRect(ox - 26, pv.y + 6, 52, ground - (pv.y + 6) + 8);
     c.fillStyle = '#6d4c41'; c.fillRect(ox - 30, ground - 6, 60, 8);
     const th = st.ang * Math.PI / 180;
     c.save(); c.translate(pv.x, pv.y); c.rotate(-th);
-    c.fillStyle = '#d32f2f'; c.fillRect(0, -11, 52, 22); c.fillStyle = '#7f0000'; c.fillRect(44, -13, 10, 26);
+    c.fillStyle = '#d32f2f'; c.fillRect(0, -11, 52, 22); c.fillStyle = '#ffd54f'; c.fillRect(0, -11, 52, 7); c.fillStyle = '#7f0000'; c.fillRect(44, -13, 10, 26);
     c.restore();
     c.fillStyle = '#26221a'; c.beginPath(); c.arc(pv.x, pv.y, 9, 0, 7); c.fill();
     c.strokeStyle = '#616161'; c.lineWidth = 2; c.beginPath(); c.arc(pv.x, pv.y, 58, -th, 0); c.stroke();
@@ -664,13 +904,21 @@ function buildProjectile(sim) {
       const bx = ox + b.x * s, by = oy - b.y * s;
       drawShadow(c, bx, ground + 2, 13 * Math.max(0.35, 1 - b.y / 70));
       b.trail.slice(-14).forEach((pt, i) => { c.fillStyle = 'rgba(255,152,0,' + (0.15 + i * 0.045) + ')'; c.beginPath(); c.arc(ox + pt[0] * s, oy - pt[1] * s, 3 + i * 0.25, 0, 7); c.fill(); });
-      if (st.vectors) {
-        const vx = b.vx, vy = b.vy, vm = Math.hypot(vx, vy) || 1;
+      if (st.showVel || st.mode === 'vectors' || st.mode === 'drag') {
+        const vx = b.vx, vy = b.vy, vm = Math.hypot(vx, vy) || 1, comp = st.vecMode === 'components';
         c.strokeStyle = '#2e7d32'; c.lineWidth = 3; c.beginPath(); c.moveTo(bx, by); c.lineTo(bx + vx / vm * 46, by - vy / vm * 46); c.stroke();
-        c.strokeStyle = '#b3261e'; c.beginPath(); c.moveTo(bx, by); c.lineTo(bx, by + 34); c.stroke();
+        if (comp) { c.beginPath(); c.moveTo(bx, by); c.lineTo(bx + vx / vm * 46, by); c.stroke(); c.beginPath(); c.moveTo(bx, by); c.lineTo(bx, by - vy / vm * 46); c.stroke(); }
         c.fillStyle = '#2e7d32'; c.font = '12px sans-serif'; c.fillText('v', bx + vx / vm * 50, by - vy / vm * 50);
       }
-      c.fillStyle = '#ff9800'; c.beginPath(); c.arc(bx, by, 9, 0, 7); c.fill(); c.strokeStyle = '#7a4a00'; c.stroke();
+      if (st.showAcc) {
+        c.strokeStyle = '#fdd835'; c.lineWidth = 3; c.beginPath(); c.moveTo(bx, by); c.lineTo(bx, by + 34); c.stroke();
+        c.fillStyle = '#8d6e00'; c.font = '12px sans-serif'; c.fillText('a', bx + 8, by + 30);
+      }
+      if (st.showForce) {
+        c.strokeStyle = '#26221a'; c.lineWidth = 3; c.beginPath(); c.moveTo(bx, by); c.lineTo(bx, by + 44); c.stroke();
+        c.fillStyle = '#26221a'; c.font = '12px sans-serif'; c.fillText('F', bx + 8, by + 44);
+      }
+      c.fillStyle = PROJECTILES[st.proj].col; c.beginPath(); c.arc(bx, by, 9, 0, 7); c.fill(); c.strokeStyle = '#7a4a00'; c.stroke();
     }
     if (st.dustT) {
       const age = nowSec() - st.dustT;
@@ -681,7 +929,17 @@ function buildProjectile(sim) {
         c.beginPath(); c.arc(dx, ground - 4, 3 + age * 20, 0, 7); c.stroke();
       }
     }
+    // PhET's small blue readout box after a shot: Time / Range / Height
+    if (st.lastReadout) {
+      const r = st.lastReadout, bx0 = 110, by0 = 14;
+      c.fillStyle = '#1565c0'; c.fillRect(bx0, by0, 210, 52);
+      c.fillStyle = '#fff'; c.font = 'bold 12px sans-serif';
+      c.fillText('Time ' + fmt(r.T, 1) + ' s', bx0 + 10, by0 + 17);
+      c.fillText('Range ' + fmt(r.R, 1) + ' m', bx0 + 10, by0 + 33);
+      c.fillText('Height ' + fmt(r.H, 1) + ' m', bx0 + 10, by0 + 49);
+    }
     setReadouts([['Range', fmt(p.R), 'm'], ['Max height', fmt(p.H), 'm'], ['Flight time', fmt(p.T), 's'], ['Launch height', fmt(st.h, 1), 'm'], ['Gravity', fmt(st.g, 2), 'm/s²']]);
+    if (ui.initialVals) ui.initialVals.innerHTML = '<b>Initial Values</b> (read-only — drag the cannon to set them)<br>Height ' + fmt(st.h, 1) + ' m · Angle ' + st.ang + '° · Speed ' + st.u + ' m/s';
   }
   function step() {
     if (!st.playing) return;
@@ -691,46 +949,105 @@ function buildProjectile(sim) {
     b.vx += ax * dt; b.vy += ay * dt; b.x += b.vx * dt; b.y += b.vy * dt; st.t += dt;
     b.trail.push([b.x, Math.max(0, b.y)]);
     if (b.y <= 0 && st.t > 0.05) {
-      b.y = 0; st.playing = false;
+      b.y = 0; st.playing = false; setPaused(true);
       if (typeof Sound !== 'undefined') Sound.thud();
       st.dustT = nowSec(); st.dustX = b.x;
       document.getElementById('btn-play').textContent = '▶ Fire again';
       st.shots.push(b.trail.slice());
       const land = b.x, hit = Math.abs(land - st.target) <= 1;
-      if (hit) win(sim, 'Bullseye! The pumpkin landed ' + fmt(land) + ' m — right on the target.');
+      st.lastReadout = { T: st.t, R: land, H: Math.max.apply(null, b.trail.map(pt => pt[1])) };
+      if (hit) win(sim, 'Bullseye! The ' + PROJECTILES[st.proj].name + ' landed ' + fmt(land) + ' m — right on the target.');
       else { Game.miss(); setTip(Math.abs(land - st.target) < 6 ? 'So close — ' + fmt(land) + ' m! Nudge the speed a little and fire again.' : 'It landed at ' + fmt(land) + ' m. The target is at ' + fmt(st.target) + ' m — change the angle, speed or height.', 'think'); }
     }
   }
   function loop() { step(); draw(); if (current === sim) raf = requestAnimationFrame(loop); }
-  stepFn = () => { if (!st.ball) { setTip('Fire once first, then Step moves the pumpkin one frame at a time.'); return; } const was = st.playing; st.playing = true; step(); st.playing = was; draw(); };
-  eraseFn = () => { st.shots = []; st.ball = null; st.playing = false; document.getElementById('btn-play').textContent = '▶ Fire'; draw(); setTip('Old arcs erased — fire again to compare fresh shots.'); };
-  const ctl = document.getElementById('controls');
-  ctl.appendChild(sliderRow('Launch angle', 5, 85, 1, st.ang, '°', v => { st.ang = v; }));
-  ctl.appendChild(sliderRow('Initial speed', 5, 40, 1, st.u, 'm/s', v => { st.u = v; }));
-  ctl.appendChild(sliderRow('Launch height — raise the cannon!', 0, 20, 0.5, st.h, 'm', v => { st.h = v; }));
-  ctl.appendChild(sliderRow('Gravity', 1.6, 25, 0.1, st.g, 'm/s²', v => { st.g = v; syncGravSelect(); }));
-  const ranges = () => ctl.querySelectorAll('input[type=range]');
-  const gravSel = selectRow('Gravity — planet', [['Earth · 9.8 m/s²', '9.8'], ['Moon · 1.62 m/s²', '1.62'], ['Mars · 3.71 m/s²', '3.71'], ['Jupiter · 24.79 m/s²', '24.79'], ['Custom', 'custom']], '9.8', v => {
-    if (v !== 'custom') { st.g = parseFloat(v); const inp = ranges()[3], out = ctl.querySelectorAll('output')[3]; if (inp && out) { inp.value = st.g; out.textContent = st.g + ' m/s²'; } }
-  });
-  ctl.appendChild(gravSel);
-  function syncGravSelect() { const sel = gravSel.querySelector('select'); if (!sel) return; const match = ['9.8', '1.62', '3.71', '24.79'].find(x => Math.abs(parseFloat(x) - st.g) < 0.01); sel.value = match || 'custom'; }
-  ctl.appendChild(sliderRow('Target distance — drag the flag too', 20, 90, 1, st.target, 'm', v => { st.target = v; }));
-  ctl.appendChild(sliderRow('Pumpkin mass', 0.5, 10, 0.5, st.mass, 'kg', v => { st.mass = v; }));
-  ctl.appendChild(sliderRow('Air drag coefficient', 0, 0.05, 0.001, st.dragK, '', v => { st.dragK = v; }));
-  ctl.appendChild(checkRow('Show velocity & gravity vectors', false, v => { st.vectors = v; }));
-  ctl.appendChild(checkRow('Air resistance (Drag mode)', false, v => { st.drag = v; }));
-  const hint = el('p', 'note', 'Keyboard: click the canvas, then ↑ ↓ change angle, ← → change speed, Space fires. Sliders also work with arrow keys when focused.');
-  ctl.appendChild(hint);
-  document.getElementById('btn-play').onclick = () => { if (st.playing) { st.playing = false; document.getElementById('btn-play').textContent = '▶ Resume'; } else fire(); };
-  document.getElementById('btn-reset').onclick = () => { st.shots = []; st.ball = null; st.playing = false; st.h = 0; document.getElementById('btn-play').textContent = '▶ Fire'; document.getElementById('winbox').classList.remove('show'); setTip(sim.tip); };
-  document.getElementById('btn-challenge').onclick = () => { setTip('Challenge: land within 1.0 m of the flag at ' + fmt(st.target) + ' m. Hint: 45° gives the longest range — for a shorter target, lower the speed. Raising the height adds range too!'); };
+  stepFn = () => { if (!st.ball) { setTip('Fire once first, then Step moves it one frame at a time.'); return; } const was = st.playing; st.playing = true; step(); st.playing = was; draw(); };
+  eraseFn = () => { st.shots = []; st.ball = null; st.playing = false; st.lastReadout = null; setPaused(true); document.getElementById('btn-play').textContent = '▶ Fire'; draw(); setTip('Old arcs erased — fire again to compare fresh shots.'); };
+  function syncRange(name, val, unit) {
+    const r = ui[name]; if (r) { const inp = r.querySelector('input[type=range]'), out = r.querySelector('output'), num = r.querySelector('.numbox'); if (inp) inp.value = val; if (out) out.textContent = val + ' ' + unit; if (num) num.value = val; }
+  }
+  function buildControls() {
+    const ctl = document.getElementById('controls'); ctl.innerHTML = '';
+    for (const k in ui) delete ui[k];
+    const m = st.mode;
+    // shared: projectile picker (Intro + Vectors + Drag)
+    if (m !== 'lab') {
+      const sel = selectRow('Projectile', Object.keys(PROJECTILES).map(k => [PROJECTILES[k].name + ' · ' + PROJECTILES[k].mass + ' kg, ' + PROJECTILES[k].dia + ' m', k]), st.proj, v => {
+        st.proj = v; const pr = PROJECTILES[v]; st.mass = pr.mass; st.dia = pr.dia;
+        if (ui.mass) syncRange('mass', st.mass, 'kg');
+        if (ui.dia) syncRange('dia', st.dia, 'm');
+      });
+      ctl.appendChild(sel);
+    }
+    if (m === 'lab') {
+      const iv = el('div', 'initial-values'); iv.innerHTML = '';
+      ctl.appendChild(iv); ui.initialVals = iv;
+      ctl.appendChild(sliderRow('Mass', 1, 31, 0.1, st.mass, 'kg', v => { st.mass = v; }));
+      ctl.appendChild(sliderRow('Diameter', 0.1, 1, 0.01, st.dia, 'm', v => { st.dia = v; }));
+      ui.gravity = sliderRow('Gravity', 1.6, 25, 0.1, st.g, 'm/s²', v => { st.g = v; syncGravSelect(); }); ctl.appendChild(ui.gravity);
+      const gravSel = selectRow('Gravity — planet', [['Earth · 9.8 m/s²', '9.8'], ['Moon · 1.62 m/s²', '1.62'], ['Mars · 3.71 m/s²', '3.71'], ['Jupiter · 24.79 m/s²', '24.79'], ['Custom', 'custom']], '9.8', v => {
+        if (v !== 'custom') { st.g = parseFloat(v); syncRange('gravity', st.g, 'm/s²'); }
+      });
+      ctl.appendChild(gravSel); ui.gravSel = gravSel;
+      ctl.appendChild(checkRow('Air resistance', st.drag, v => { st.drag = v; }));
+      const alt = el('p', 'note', 'Altitude: 0 m (sea level) — greyed out, like PhET’s Lab. Drag Coefficient: ' + st.dragK + ' (set in the Drag screen).');
+      ctl.appendChild(alt);
+      ctl.appendChild(el('p', 'note', 'No angle or speed panel here — set the initial values by dragging the cannon barrel and the cannon itself.'));
+    } else {
+      ui.angle = sliderRow('Launch angle', 5, 85, 1, st.ang, '°', v => { st.ang = v; }); ctl.appendChild(ui.angle);
+      ui.speed = sliderRow('Initial speed', 5, 40, 1, st.u, 'm/s', v => { st.u = v; }); ctl.appendChild(ui.speed);
+      ui.height = sliderRow('Launch height — raise the cannon!', 0, 20, 0.5, st.h, 'm', v => { st.h = v; }); ctl.appendChild(ui.height);
+      ui.gravity = sliderRow('Gravity', 1.6, 25, 0.1, st.g, 'm/s²', v => { st.g = v; syncGravSelect(); }); ctl.appendChild(ui.gravity);
+      const gravSel = selectRow('Gravity — planet', [['Earth · 9.8 m/s²', '9.8'], ['Moon · 1.62 m/s²', '1.62'], ['Mars · 3.71 m/s²', '3.71'], ['Jupiter · 24.79 m/s²', '24.79'], ['Custom', 'custom']], '9.8', v => {
+        if (v !== 'custom') { st.g = parseFloat(v); syncRange('gravity', st.g, 'm/s²'); }
+      });
+      ctl.appendChild(gravSel); ui.gravSel = gravSel;
+      ui.target = sliderRow('Target distance — drag the flag too', 5, 90, 1, st.target, 'm', v => { st.target = v; }); ctl.appendChild(ui.target);
+      ui.mass = sliderRow(m === 'vectors' ? 'Mass (Cannonball)' : 'Mass', m === 'vectors' ? 1 : 0.5, m === 'vectors' ? 10 : 10, 0.5, st.mass, 'kg', v => { st.mass = v; }); ctl.appendChild(ui.mass);
+      ui.dia = sliderRow('Diameter', 0.1, 1, 0.01, st.dia, 'm', v => { st.dia = v; }); ctl.appendChild(ui.dia);
+      if (m === 'intro') {
+        ctl.appendChild(checkRow('Air resistance', st.drag, v => { st.drag = v; if (ui.dragK) { const inp = ui.dragK.querySelector('input[type=range]'); if (inp) inp.disabled = !v; ui.dragK.classList.toggle('greyed', !v); } }));
+        ui.dragK = sliderRow('Drag Coefficient', 0, 1, 0.01, st.dragK, '', v => { st.dragK = v; }); ctl.appendChild(ui.dragK);
+        if (!st.drag) { const inp = ui.dragK.querySelector('input[type=range]'); if (inp) inp.disabled = true; ui.dragK.classList.add('greyed'); }
+        ctl.appendChild(radioRow('Velocity Vectors', [['Total', 'total'], ['Components', 'components']], st.vecMode, v => { st.vecMode = v; st.showVel = true; }));
+        ctl.appendChild(radioRow('Acceleration Vectors', [['Total', 'total'], ['Components', 'components']], st.accMode, v => { st.accMode = v; st.showAcc = true; }));
+      } else if (m === 'vectors') {
+        ctl.appendChild(checkRow('Air resistance', st.drag, v => { st.drag = v; }));
+        ctl.appendChild(el('p', 'note', 'Drag Coefficient: ' + st.dragK + ' (change it on the Drag screen).'));
+        ctl.appendChild(checkRow('Velocity Vectors (green arrow)', st.showVel, v => { st.showVel = v; }));
+        ctl.appendChild(checkRow('Acceleration Vectors (yellow arrow)', st.showAcc, v => { st.showAcc = v; }));
+        ctl.appendChild(checkRow('Force Vectors (black arrow)', st.showForce, v => { st.showForce = v; }));
+      } else if (m === 'drag') {
+        ui.dragK = sliderRow('Drag Coefficient', 0, 1, 0.01, st.dragK, '', v => { st.dragK = v; }); ctl.appendChild(ui.dragK);
+        ui.alt = sliderRow('Altitude', 0, 3000, 100, st.altitude, 'm', v => { st.altitude = v; }); ctl.appendChild(ui.alt);
+        ctl.appendChild(checkRow('Velocity Vectors (green arrow)', st.showVel, v => { st.showVel = v; }));
+        ctl.appendChild(checkRow('Force Vectors (black arrow)', st.showForce, v => { st.showForce = v; }));
+        ctl.appendChild(el('p', 'note', 'Air resistance is always on here — that is the point of this screen.'));
+      }
+    }
+    ctl.appendChild(el('p', 'note', 'Keyboard: click the canvas, then ↑ ↓ change angle, ← → change speed, Space fires. Sliders also work with arrow keys when focused.'));
+  }
+  function syncGravSelect() { const sel = ui.gravSel && ui.gravSel.querySelector('select'); if (!sel) return; const match = ['9.8', '1.62', '3.71', '24.79'].find(x => Math.abs(parseFloat(x) - st.g) < 0.01); sel.value = match || 'custom'; }
+  function applyMode(k) {
+    st.mode = k; st.ball = null; st.playing = false; st.shots = []; st.lastReadout = null; setPaused(true);
+    document.getElementById('btn-play').textContent = '▶ Fire';
+    if (k === 'intro') { Object.assign(st, { h: 10, u: 15, ang: 0, target: 15, proj: 'pumpkin', mass: 5, dia: 0.37, drag: false, dragK: 0.6, showVel: false, showAcc: false, showForce: false, g: 9.8 }); }
+    if (k === 'vectors') { Object.assign(st, { h: 0, u: 18, ang: 80, target: 15, proj: 'cannonball', mass: 5, dia: 0.8, drag: true, dragK: 0.47, showVel: false, showAcc: false, showForce: false, g: 9.8 }); }
+    if (k === 'drag') { Object.assign(st, { h: 0, u: 18, ang: 80, target: 15, proj: 'cannonball', mass: 5, dia: 0.8, drag: true, dragK: 0.47, showVel: false, showAcc: false, showForce: false, g: 9.8, altitude: 0 }); }
+    if (k === 'lab') { Object.assign(st, { h: 0, u: 18, ang: 80, target: 15, proj: 'cannonball', mass: 17.6, dia: 0.18, drag: false, dragK: 0.47, showVel: false, showAcc: false, showForce: false, g: 9.81 }); }
+    buildControls();
+    setTip(k === 'lab' ? 'Lab: set the initial values by dragging the cannon and the barrel — the panel above only reads them back.' : sim.tip);
+    draw();
+  }
+  document.getElementById('btn-play').onclick = () => { if (st.playing) { st.playing = false; setPaused(true); document.getElementById('btn-play').textContent = '▶ Resume'; } else fire(); };
+  document.getElementById('btn-reset').onclick = () => { applyMode(st.mode); document.getElementById('winbox').classList.remove('show'); setTip(sim.tip); };
+  document.getElementById('btn-challenge').onclick = () => { setTip('Challenge: land within 1.0 m of the flag at ' + fmt(st.target) + ' m. Hint: 45° gives the longest range from the ground — for a shorter target, lower the speed. Raising the height adds range too!'); };
   const cv = canvas(); cv.tabIndex = 0;
   cv.onkeydown = e => {
-    if (e.key === 'ArrowUp') { st.ang = Math.min(85, st.ang + 1); ranges()[0].value = st.ang; ranges()[0].dispatchEvent(new Event('input')); e.preventDefault(); }
-    else if (e.key === 'ArrowDown') { st.ang = Math.max(5, st.ang - 1); ranges()[0].value = st.ang; ranges()[0].dispatchEvent(new Event('input')); e.preventDefault(); }
-    else if (e.key === 'ArrowRight') { st.u = Math.min(40, st.u + 1); ranges()[1].value = st.u; ranges()[1].dispatchEvent(new Event('input')); e.preventDefault(); }
-    else if (e.key === 'ArrowLeft') { st.u = Math.max(5, st.u - 1); ranges()[1].value = st.u; ranges()[1].dispatchEvent(new Event('input')); e.preventDefault(); }
+    if (e.key === 'ArrowUp') { st.ang = Math.min(85, st.ang + 1); syncRange('angle', st.ang, '°'); e.preventDefault(); }
+    else if (e.key === 'ArrowDown') { st.ang = Math.max(5, st.ang - 1); syncRange('angle', st.ang, '°'); e.preventDefault(); }
+    else if (e.key === 'ArrowRight') { st.u = Math.min(40, st.u + 1); syncRange('speed', st.u, 'm/s'); e.preventDefault(); }
+    else if (e.key === 'ArrowLeft') { st.u = Math.max(5, st.u - 1); syncRange('speed', st.u, 'm/s'); e.preventDefault(); }
     else if (e.key === ' ') { if (!st.playing) fire(); e.preventDefault(); }
   };
   // drag: barrel = aim, cannon base = raise/lower, flag = move target
@@ -738,116 +1055,186 @@ function buildProjectile(sim) {
     const r = cv.getBoundingClientRect(), x = (e.clientX - r.left) * 720 / r.width, y = (e.clientY - r.top) * 420 / r.height;
     const s = scale(), pv = pivot(), tx = ox + st.target * s;
     const dist = Math.hypot(x - pv.x, y - pv.y);
-    const setRange = (idx, val, unit) => { const inp = ranges()[idx], out = ctl.querySelectorAll('output')[idx]; if (inp && out) { inp.value = val; out.textContent = val + ' ' + unit; } };
     if (Math.abs(x - tx) < 30 && y > ground - 55) {
-      const move = ev => { const mx = (ev.clientX - r.left) * 720 / r.width; st.target = Math.max(20, Math.min(90, Math.round((mx - ox) / s))); setRange(4, st.target, 'm'); };
+      const move = ev => { const mx = (ev.clientX - r.left) * 720 / r.width; st.target = Math.max(5, Math.min(90, Math.round((mx - ox) / s))); syncRange('target', st.target, 'm'); };
       const up = () => { removeEventListener('pointermove', move); removeEventListener('pointerup', up); };
       addEventListener('pointermove', move); addEventListener('pointerup', up); return;
     }
     if (dist < 36) {
-      const move = ev => { const my = (ev.clientY - r.top) * 420 / r.height; st.h = Math.max(0, Math.min(20, Math.round(((ground - my) / s) * 2) / 2)); setRange(2, st.h, 'm'); };
+      const move = ev => { const my = (ev.clientY - r.top) * 420 / r.height; st.h = Math.max(0, Math.min(20, Math.round(((ground - my) / s) * 2) / 2)); syncRange('height', st.h, 'm'); };
       const up = () => { removeEventListener('pointermove', move); removeEventListener('pointerup', up); };
       addEventListener('pointermove', move); addEventListener('pointerup', up); return;
     }
     if (dist < 100) {
-      const move = ev => { const mx = (ev.clientX - r.left) * 720 / r.width, my = (ev.clientY - r.top) * 420 / r.height; st.ang = Math.max(5, Math.min(85, Math.round(Math.atan2(pv.y - my, mx - pv.x) * 180 / Math.PI))); setRange(0, st.ang, '°'); };
+      const move = ev => { const mx = (ev.clientX - r.left) * 720 / r.width, my = (ev.clientY - r.top) * 420 / r.height; st.ang = Math.max(0, Math.min(85, Math.round(Math.atan2(pv.y - my, mx - pv.x) * 180 / Math.PI))); syncRange('angle', st.ang, '°'); };
       const up = () => { removeEventListener('pointermove', move); removeEventListener('pointerup', up);
-        const snapped = Math.max(5, Math.min(85, Math.round(st.ang / 5) * 5));
-        if (snapped !== st.ang) { const inp = ranges()[0], out = ctl.querySelectorAll('output')[0]; if (inp && out) glideTo(inp, out, snapped, '°', v => { st.ang = v; }); }
+        const snapped = Math.max(0, Math.min(85, Math.round(st.ang / 5) * 5));
+        if (snapped !== st.ang && ui.angle) { const inp = ui.angle.querySelector('input[type=range]'), out = ui.angle.querySelector('output'); if (inp && out) glideTo(inp, out, snapped, '°', v => { st.ang = v; }); }
       };
       addEventListener('pointermove', move); addEventListener('pointerup', up);
     }
   };
   setTheory('<details open><summary>Theory — in one breath</summary><p>From height <code>h</code>: time <code>T = (u·sinθ + √((u·sinθ)² + 2gh)) / g</code>, range <code>R = u·cosθ · T</code>, top <code>H = h + (u·sinθ)² / 2g</code>. Higher launch = longer flight = longer range. 45° gives maximum range only from the ground.</p></details><details><summary>Check it yourself</summary><p>u = 25 m/s, θ = 45°, g = 9.8 → h = 0 m: R = 63.78 m, H = 15.94 m, T = 3.61 s. h = 10 m: R = 72.56 m, H = 25.94 m, T = 4.10 s. On the Moon (g = 1.62) the same shot flies over 380 m!</p></details><details><summary>Keyboard & drag</summary><p>Click the canvas, then ↑ ↓ aim, ← → speed, Space fires. Drag the cannon base up/down to change height, drag the barrel to aim, drag the flag to move the target.</p></details>');
-  modeTiles(sim, mode => { if (mode === 'vectors') st.vectors = true; if (mode === 'drag') st.drag = true; setTip(sim.tip); loop(); });
-  draw();
+  modeTiles(sim, mode => { applyMode(mode); loop(); });
+  applyMode('intro');
 }
 
-/* ---------- PENDULUM ---------- */
+/* ---------- PENDULUM — PhET screens: Intro / Energy / Lab ----------
+   Rebuilt to the PhET study (2026-11-30). Original Arjuna code/art/text.
+   White scene, yellow ruler 0–90 cm, protractor, blue bob "1".
+   Intro: Length 0.70 m (0.1–1), Mass 1.00 kg (0.1–1.5), Gravity
+   "None–Lots" (mid = Earth) + Earth dropdown, Friction "None–Lots" at None,
+   1/2-pendulum selector. Energy: live Energy Graph (KE green, PE blue,
+   E_therm orange, E_total black). Lab: Gravity numeric 9.81 m/s² slider
+   0–25, Velocity/Acceleration arrows, Period Timer.
+   Physics: T = 2π√(L/g) — independent of mass and (small-angle) amplitude. */
 function buildPendulum(sim) {
-  const st = { L: 1.0, g: 9.8, th: 0.6, w: 0, playing: false, mode: 'intro', trace: [], t: 0, friction: false };
+  const st = { L: 0.7, mass: 1.0, g: 9.8, qual: 39, fric: 0, th: 0.6, w: 0,
+    L2: 0.7, mass2: 1.0, th2: -0.5, w2: 0, nPend: 1,
+    playing: false, mode: 'intro', trace: [], t: 0, heat: 0,
+    showVel: false, showAcc: false, energyOpen: true };
   const W = 720, H = 420, px = 360, py = 40, scale = 130;
+  const T = () => ArjunaCalc.pendulumPeriod(st.L, st.g);
+  function bobPos(L, th) { return { x: px + Math.sin(th) * L * scale, y: py + Math.cos(th) * L * scale }; }
   function draw() {
     const c = ctxOf();
     c.fillStyle = '#fffdf4'; c.fillRect(0, 0, W, H);
-    // yellow ruler on the left
+    // yellow ruler on the left, 0–90 cm
     c.fillStyle = '#ffd54f'; c.fillRect(24, 30, 16, 300); c.strokeStyle = '#26221a'; c.strokeRect(24, 30, 16, 300);
     c.fillStyle = '#26221a'; c.font = '10px sans-serif';
-    for (let i = 0; i <= 10; i++) { c.fillRect(24, 30 + i * 30, 8, 1); c.fillText((2 - i * 0.2).toFixed(1) + ' m', 44, 34 + i * 30); }
+    for (let i = 0; i <= 9; i++) { c.fillRect(24, 30 + i * 33, 8, 1); c.fillText((90 - i * 10) + ' cm', 44, 34 + i * 33); }
     // wooden stand beam + soft sky
     c.fillStyle = '#8d6e63'; c.fillRect(px - 110, 26, 220, 12);
     c.fillStyle = '#8d6e63'; c.fillRect(px - 6, 38, 12, 8);
-    // protractor arc
+    // protractor arc with degree ticks
     c.strokeStyle = '#9e9e9e'; c.beginPath(); c.arc(px, py, 70, 0, Math.PI); c.stroke();
-    // string + glossy blue bob labelled 1
-    const bx = px + Math.sin(st.th) * st.L * scale, by = py + Math.cos(st.th) * st.L * scale;
-    c.strokeStyle = '#26221a'; c.lineWidth = 2; c.beginPath(); c.moveTo(px, py); c.lineTo(bx, by); c.stroke();
-    c.fillStyle = '#3949ab'; c.beginPath(); c.arc(bx, by, 22, 0, 7); c.fill();
-    c.fillStyle = 'rgba(255,255,255,.5)'; c.beginPath(); c.arc(bx - 7, by - 7, 7, 0, 7); c.fill();
-    c.fillStyle = '#fff'; c.font = 'bold 16px Georgia'; c.textAlign = 'center'; c.fillText('1', bx, by + 6); c.textAlign = 'left';
-    // shadow under the bob — it slides as the bob swings, giving it weight
-    drawShadow(c, bx, py + st.L * scale + 30, 20 * Math.max(0.4, 1 - Math.abs(Math.sin(st.th)) * 0.4));
+    c.fillStyle = '#26221a'; c.font = '10px sans-serif';
+    for (let d = -60; d <= 60; d += 30) { const a = d * Math.PI / 180; c.beginPath(); c.moveTo(px + Math.sin(a) * 62, py + Math.cos(a) * 62); c.lineTo(px + Math.sin(a) * 70, py + Math.cos(a) * 70); c.stroke(); c.fillText(Math.abs(d) + '°', px + Math.sin(a) * 82 - 8, py + Math.cos(a) * 82 + 3); }
+    // dashed vertical below the pivot
+    c.strokeStyle = '#3949ab'; c.setLineDash([4, 4]); c.beginPath(); c.moveTo(px, py); c.lineTo(px, py + st.L * scale + 30); c.stroke(); c.setLineDash([]);
+    const drawBob = (L, th, mass, label, col) => {
+      const b = bobPos(L, th);
+      c.strokeStyle = '#26221a'; c.lineWidth = 2; c.beginPath(); c.moveTo(px, py); c.lineTo(b.x, b.y); c.stroke();
+      c.fillStyle = col; c.beginPath(); c.arc(b.x, b.y, 22, 0, 7); c.fill();
+      c.fillStyle = 'rgba(255,255,255,.5)'; c.beginPath(); c.arc(b.x - 7, b.y - 7, 7, 0, 7); c.fill();
+      c.fillStyle = '#fff'; c.font = 'bold 16px Georgia'; c.textAlign = 'center'; c.fillText(label, b.x, b.y + 6); c.textAlign = 'left';
+      drawShadow(c, b.x, py + L * scale + 30, 20 * Math.max(0.4, 1 - Math.abs(Math.sin(th)) * 0.4));
+      return b;
+    };
+    const b1 = drawBob(st.L, st.th, st.mass, '1', '#3949ab');
+    let b2 = null;
+    if (st.nPend === 2) b2 = drawBob(st.L2, st.th2, st.mass2, '2', '#7e57c2');
     c.fillStyle = '#26221a'; c.font = '13px sans-serif'; c.fillText('θ = ' + fmt(st.th * 180 / Math.PI, 1) + '°', px + 84, py + 10);
-    // energy bars (Energy mode) or period trace (Lab mode)
-    const T = ArjunaCalc.pendulumPeriod(st.L, st.g);
-    const h = py + Math.cos(st.th) * st.L * scale, hTop = py + st.L * scale;
-    const PE = (h - py) / (st.L * scale); // 0 at bottom..1 at top (normalised)
-    const KE = Math.max(0, 1 - PE);
-    if (st.mode === 'energy') {
-      const bw = 180, bx0 = 480, by0 = 330;
-      c.fillStyle = '#26221a'; c.font = 'bold 13px sans-serif'; c.fillText('Energy', bx0, by0 - 8);
-      [['KE', KE, '#2e7d32'], ['PE', PE, '#3949ab'], ['Heat', 0.08, '#ef6c00']].forEach((b, i) => {
+    // Lab: velocity (green) + acceleration (yellow) arrows on bob 1
+    if (st.mode === 'lab' && st.showVel) {
+      const v = st.w * st.L * scale;
+      c.strokeStyle = '#2e7d32'; c.lineWidth = 3; c.beginPath(); c.moveTo(b1.x, b1.y); c.lineTo(b1.x + Math.cos(st.th) * v * 0.4, b1.y - Math.sin(st.th) * v * 0.4); c.stroke();
+      c.fillStyle = '#2e7d32'; c.font = '12px sans-serif'; c.fillText('v', b1.x + Math.cos(st.th) * v * 0.4 + 4, b1.y - Math.sin(st.th) * v * 0.4);
+    }
+    if (st.mode === 'lab' && st.showAcc) {
+      const a = -st.g * Math.sin(st.th);
+      c.strokeStyle = '#fdd835'; c.lineWidth = 3; c.beginPath(); c.moveTo(b1.x, b1.y); c.lineTo(b1.x - Math.sin(st.th) * a * 3, b1.y + Math.cos(st.th) * a * 3); c.stroke();
+      c.fillStyle = '#8d6e00'; c.font = '12px sans-serif'; c.fillText('a', b1.x - Math.sin(st.th) * a * 3 + 4, b1.y + Math.cos(st.th) * a * 3);
+    }
+    // Energy Graph panel (Energy screen, collapsible via the control below)
+    if (st.mode === 'energy' && st.energyOpen) {
+      const PE2 = (1 - Math.cos(st.th)) / (1 - Math.cos(0.6));
+      const KE = Math.max(0, 1 - PE2);
+      const tot = KE + PE2 + st.heat;
+      const bx0 = 480, by0 = 300, bw = 180;
+      c.fillStyle = '#fff'; c.strokeStyle = '#26221a'; c.lineWidth = 1.5; c.strokeRect(bx0 - 8, by0 - 30, bw + 60, 150);
+      c.fillStyle = '#26221a'; c.font = 'bold 13px sans-serif'; c.fillText('Energy Graph — Mass 1', bx0, by0 - 14);
+      [['KE', KE, '#2e7d32'], ['PE', PE2, '#3949ab'], ['E_therm', Math.min(1, st.heat), '#ef6c00'], ['E_total', Math.min(1, tot), '#26221a']].forEach((b, i) => {
         c.fillStyle = '#eee'; c.fillRect(bx0, by0 + i * 26, bw, 16);
         c.fillStyle = b[2]; c.fillRect(bx0, by0 + i * 26, bw * Math.min(1, b[1]), 16);
         c.fillStyle = '#26221a'; c.font = '12px sans-serif'; c.fillText(b[0], bx0 + bw + 6, by0 + i * 26 + 13);
       });
+      c.fillStyle = '#26221a'; c.font = '12px sans-serif'; c.fillText('Heat grows only if friction is on.', bx0, by0 + 116);
     }
     if (st.mode === 'lab') {
       c.strokeStyle = '#3949ab'; c.beginPath();
       st.trace.forEach((p, i) => { const x = 470 + i * 2, y = 300 - p * 40; i ? c.lineTo(x, y) : c.moveTo(x, y); });
       c.stroke();
       c.fillStyle = '#26221a'; c.font = '12px sans-serif'; c.fillText('Period trace — angle over time', 470, 270);
+      c.fillText('Period Timer: ' + fmt(st.t, 1) + ' s elapsed', 470, 288);
     }
-    setReadouts([['Period', fmt(T), 's'], ['Length', fmt(st.L, 2), 'm'], ['Angle', fmt(st.th * 180 / Math.PI, 1), '°'], ['Gravity', fmt(st.g, 1), 'm/s²']]);
+    setReadouts([['Period', fmt(T()), 's'], ['Length', fmt(st.L, 2), 'm'], ['Angle', fmt(st.th * 180 / Math.PI, 1), '°'], ['Gravity', fmt(st.g, 1), 'm/s²']]);
   }
   function step() {
     if (!st.playing) return;
     const dt = (slowMode ? 0.5 : 1) / 60;
+    const damp = 1 - st.fric * 0.02;
     const prevTh = st.th;
     st.w += -(st.g / st.L) * Math.sin(st.th) * dt;
     if (prevTh !== 0 && Math.sign(st.th) !== Math.sign(prevTh) && typeof Sound !== 'undefined') Sound.pendulumTick();
-    if (st.friction) st.w *= 0.995; // friction bleeds energy into heat
-    st.th += st.w * dt; st.t += dt;
+    st.w *= damp; st.th += st.w * dt; st.t += dt;
+    if (st.nPend === 2) { st.w2 += -(st.g / st.L2) * Math.sin(st.th2) * dt; st.w2 *= damp; st.th2 += st.w2 * dt; }
+    if (st.fric > 0) st.heat = Math.min(1, st.heat + st.fric * 0.0004);
     st.trace.push(st.th); if (st.trace.length > 110) st.trace.shift();
-    const T = ArjunaCalc.pendulumPeriod(st.L, st.g);
-    if (Math.abs(T - 2) <= 0.05 && st.t > 1) {
-      st.playing = false;
-      win(sim, 'Perfect period! T = ' + fmt(T) + ' s — exactly 2 seconds a swing.');
+    if (Math.abs(T() - 2) <= 0.05 && st.t > 1) {
+      st.playing = false; setPaused(true);
+      win(sim, 'Perfect period! T = ' + fmt(T()) + ' s — exactly 2 seconds a swing.');
     }
   }
   function loop() { step(); draw(); if (current === sim) raf = requestAnimationFrame(loop); }
   stepFn = () => { const was = st.playing; st.playing = true; step(); st.playing = was; draw(); };
-  const ctl = document.getElementById('controls');
-  ctl.appendChild(sliderRow('Length', 0.3, 2, 0.05, st.L, 'm', v => { st.L = v; }));
-  ctl.appendChild(sliderRow('Gravity', 1.6, 25, 0.1, st.g, 'm/s²', v => { st.g = v; }));
-  ctl.appendChild(sliderRow('Start angle', 5, 60, 1, 30, '°', v => { st.th = v * Math.PI / 180; st.w = 0; }));
-  ctl.appendChild(checkRow('Friction (slows the swing)', false, v => { st.friction = v; }));
-  document.getElementById('btn-play').onclick = () => { st.playing = !st.playing; document.getElementById('btn-play').textContent = st.playing ? '⏸ Pause' : '▶ Swing'; };
-  document.getElementById('btn-reset').onclick = () => { st.th = 0.6; st.w = 0; st.t = 0; st.trace = []; st.playing = false; document.getElementById('btn-play').textContent = '▶ Swing'; document.getElementById('winbox').classList.remove('show'); };
+  function buildControls() {
+    const ctl = document.getElementById('controls'); ctl.innerHTML = '';
+    const m = st.mode;
+    ctl.appendChild(sliderRow('Length 1', 0.1, 1, 0.01, st.L, 'm', v => { st.L = v; }));
+    ctl.appendChild(sliderRow('Mass 1', 0.1, 1.5, 0.05, st.mass, 'kg', v => { st.mass = v; }));
+    if (m === 'lab') {
+      ctl.appendChild(sliderRow('Gravity', 0, 25, 0.1, st.g, 'm/s²', v => { st.g = v; }));
+      ctl.appendChild(selectRow('Gravity — planet', [['Earth · 9.8', '9.8'], ['Moon · 1.62', '1.62'], ['Mars · 3.71', '3.71'], ['Jupiter · 24.79', '24.79']], '9.8', v => { st.g = parseFloat(v); }));
+    } else {
+      ctl.appendChild(sliderRow('Gravity — None to Lots', 0, 100, 1, st.qual, '', v => { st.qual = v; st.g = 0.2 + (v / 100) * 24.6; }));
+      ctl.appendChild(selectRow('Gravity — planet', [['Earth', 'earth'], ['Moon', 'moon'], ['Mars', 'mars'], ['Jupiter', 'jupiter']], 'earth', v => { st.g = { earth: 9.8, moon: 1.62, mars: 3.71, jupiter: 24.79 }[v]; }));
+      ctl.appendChild(el('p', 'note', 'Gravity now: ' + fmt(st.g, 1) + ' m/s² — the Lab screen gives you the exact number.'));
+    }
+    ctl.appendChild(sliderRow('Friction — None to Lots', 0, 1, 0.05, st.fric, '', v => { st.fric = v; }));
+    ctl.appendChild(radioRow('Pendulums', [['1 pendulum', '1'], ['2 pendulums', '2']], String(st.nPend), v => { st.nPend = parseInt(v, 10); }));
+    if (st.nPend === 2) {
+      ctl.appendChild(sliderRow('Length 2', 0.1, 1, 0.01, st.L2, 'm', v => { st.L2 = v; }));
+      ctl.appendChild(sliderRow('Mass 2', 0.1, 1.5, 0.05, st.mass2, 'kg', v => { st.mass2 = v; }));
+    }
+    if (m === 'energy') ctl.appendChild(checkRow('Show Energy Graph', st.energyOpen, v => { st.energyOpen = v; }));
+    if (m === 'lab') {
+      ctl.appendChild(checkRow('Velocity arrow (green)', st.showVel, v => { st.showVel = v; }));
+      ctl.appendChild(checkRow('Acceleration arrow (yellow)', st.showAcc, v => { st.showAcc = v; }));
+      ctl.appendChild(el('p', 'note', 'Period Timer: the trace on the right records angle over time — count the swings yourself, or read the period above.'));
+    }
+    ctl.appendChild(el('p', 'note', 'Toolbox: Ruler and Stopwatch live in the bar above the canvas. Drag the blue bob sideways and let go.'));
+  }
+  function applyMode(k) {
+    st.mode = k; st.playing = false; st.t = 0; st.trace = []; st.heat = 0; setPaused(true);
+    document.getElementById('btn-play').textContent = '▶ Swing';
+    if (k === 'intro') { st.L = 0.7; st.mass = 1.0; st.qual = 39; st.g = 9.8; st.fric = 0; }
+    if (k === 'energy') { st.L = 0.7; st.mass = 1.0; st.g = 9.8; }
+    if (k === 'lab') { st.g = 9.81; }
+    buildControls();
+    setTip(k === 'lab' ? 'Lab: gravity is a real number now — 9.81 m/s², slider 0–25. The Period Timer is on the right.' : sim.tip);
+    draw();
+  }
+  document.getElementById('btn-play').onclick = () => { st.playing = !st.playing; setPaused(!st.playing); document.getElementById('btn-play').textContent = st.playing ? '⏸ Pause' : '▶ Swing'; };
+  document.getElementById('btn-reset').onclick = () => { applyMode(st.mode); st.th = 0.6; st.w = 0; st.th2 = -0.5; st.w2 = 0; document.getElementById('winbox').classList.remove('show'); };
   document.getElementById('btn-challenge').onclick = () => { setTip('Challenge: period 2.0 s. Hint: T = 2π√(L/g). With g = 9.8, what L gives T = 2? Try L ≈ 1.0 m — then fine-tune.'); };
   canvas().onpointerdown = e => {
     const r = canvas().getBoundingClientRect(), x = (e.clientX - r.left) * 720 / r.width, y = (e.clientY - r.top) * 420 / r.height;
-    const bx = px + Math.sin(st.th) * st.L * scale, by = py + Math.cos(st.th) * st.L * scale;
-    if (Math.hypot(x - bx, y - by) < 40) {
-      st.playing = false;
-      const move = ev => { const mx = (ev.clientX - r.left) * 720 / r.width, my = (ev.clientY - r.top) * 420 / r.height; st.th = Math.max(-1.1, Math.min(1.1, Math.atan2(mx - px, my - py))); st.w = 0; };
-      const up = () => { removeEventListener('pointermove', move); removeEventListener('pointerup', up); st.playing = true; document.getElementById('btn-play').textContent = '⏸ Pause'; };
-      addEventListener('pointermove', move); addEventListener('pointerup', up);
-    }
+    const b1 = bobPos(st.L, st.th), b2 = st.nPend === 2 ? bobPos(st.L2, st.th2) : null;
+    const pick = Math.hypot(x - b1.x, y - b1.y) < 40 ? 1 : (b2 && Math.hypot(x - b2.x, y - b2.y) < 40 ? 2 : 0);
+    if (!pick) return;
+    st.playing = false; setPaused(true);
+    const move = ev => {
+      const mx = (ev.clientX - r.left) * 720 / r.width, my = (ev.clientY - r.top) * 420 / r.height;
+      const th = Math.max(-1.1, Math.min(1.1, Math.atan2(mx - px, my - py)));
+      if (pick === 1) { st.th = th; st.w = 0; } else { st.th2 = th; st.w2 = 0; }
+    };
+    const up = () => { removeEventListener('pointermove', move); removeEventListener('pointerup', up); st.playing = true; setPaused(false); document.getElementById('btn-play').textContent = '⏸ Pause'; };
+    addEventListener('pointermove', move); addEventListener('pointerup', up);
   };
-  setTheory('<details open><summary>Theory — in one breath</summary><p>Period <code>T = 2π√(L/g)</code> — it does not depend on the mass, or (for small angles) on how far you pull it. Energy swaps: at the top it is all potential, at the bottom all kinetic.</p></details>');
-  modeTiles(sim, mode => { st.mode = mode; setTip(sim.tip); loop(); });
-  draw();
+  setTheory('<details open><summary>Theory — in one breath</summary><p>Period <code>T = 2π√(L/g)</code> — it does not depend on the mass, or (for small angles) on how far you pull it. Energy swaps: at the top it is all potential, at the bottom all kinetic. Friction turns some of it into heat.</p></details><details><summary>Check it yourself</summary><p>L = 1.00 m, g = 9.8 → T = 2.01 s. L = 0.70 m → T = 1.68 s. L = 0.25 m → T = 1.00 s.</p></details>');
+  modeTiles(sim, mode => { applyMode(mode); loop(); });
+  applyMode('intro');
 }
 
 /* ---------- OHM'S LAW CIRCUIT ---------- */
@@ -1432,7 +1819,653 @@ function buildGeneric(sim) {
 }
 
 /* ---------- builders + init ---------- */
-const SIM_BUILDERS = { projectile: buildProjectile, pendulum: buildPendulum, ohms: buildOhms, lens: buildLens, titration: buildTitration, quadratic: buildQuadratic, unitcircle: buildUnitCircle };
+/* ---------- GODOT 3D PROJECTILE LAB ---------- */
+/* ---------- ENERGY SKATE PARK — PhET screens: Intro / Measure / Graphs / Playground ----------
+   Rebuilt to the PhET study (2026-11-30). Original Arjuna code/art/text.
+   U-track, skater who attaches, leans and slides; Pie Chart / Speed / Path;
+   Stick to Track; track shapes; Friction; Gravity; Mass 60 kg (5–100);
+   8 skaters (6 people + a cat + a dog); stopwatch + tape measure;
+   Grid / Reference Height; "Restart Skater" greyed until placed.
+   Measure: V-track with 3 red control-point handles + purple Energy panel
+   + probe. Graphs: Energy vs Position with legend toggles. Playground:
+   starts empty — "Add Track" builds your own park.
+   Physics: the track is a polyline; the skater is a point ON it, tracked by
+   arc length s with tangential speed v. a = g·ty − μ·g·|tx|·sign(v) (ty is
+   the downward component of the unit tangent). KE = ½mv², PE = mgh from the
+   reference height; friction turns energy into heat. Energy is conserved
+   when friction is 0 — the skater climbs back to its starting height. */
+function buildSkatePark(sim) {
+  const SKATERS = [
+    { name: 'Arjun', shirt: '#3949ab', skin: '#c68642', hat: 'orange' },
+    { name: 'Priya', shirt: '#7e57c2', skin: '#8d5524', hat: 'purple' },
+    { name: 'Kabir', shirt: '#ef6c00', skin: '#c68642', hat: 'helmet' },
+    { name: 'Meera', shirt: '#f9a825', skin: '#a0662a', hat: 'none' },
+    { name: 'Ravi', shirt: '#00897b', skin: '#8d5524', hat: 'cap' },
+    { name: 'Anaya', shirt: '#ec407a', skin: '#c68642', hat: 'none' },
+    { name: 'Milo the cat', shirt: '#ffcc80', skin: '#ffcc80', hat: 'cat' },
+    { name: 'Bruno the dog', shirt: '#a1887f', skin: '#a1887f', hat: 'dog' }
+  ];
+  const st = { shape: 'parabola', mode: 'intro', mass: 60, g: 9.8, fric: 0,
+    showPie: false, showSpeed: false, showPath: false, stick: true,
+    skater: 0, placed: false, s: 0, v: 0, path: [], th: 0,
+    probe: null, tracks: [], graphTrace: [], t: 0, playing: false,
+    vPts: [{ x: 120, y: 140 }, { x: 360, y: 320 }, { x: 600, y: 140 }] };
+  const W = 720, H = 420, groundY = 360, PX2M = 20; // 20 px = 1 m
+  function trackPoints(shape) {
+    const pts = [];
+    if (shape === 'parabola') { for (let x = 120; x <= 600; x += 12) pts.push({ x, y: 320 - 0.0022 * (x - 360) * (x - 360) }); }
+    else if (shape === 'ramp') { for (let x = 120; x <= 600; x += 12) pts.push({ x, y: 330 - 0.42 * (x - 120) }); }
+    else if (shape === 'doublewell') { for (let x = 120; x <= 600; x += 12) pts.push({ x, y: 320 - 0.008 * Math.pow(Math.abs(x - 360) - 120, 2) }); }
+    else if (shape === 'loop') {
+      // entry ramp down, then a 270° loop (bottom-left -> over the top ->
+      // bottom-right), then exit ramp down: the skater really goes round
+      for (let x = 120; x <= 350; x += 12) pts.push({ x, y: 330 - 0.2 * (x - 120) });
+      for (let a = Math.PI * 0.75; a <= Math.PI * 2.25; a += 0.18) pts.push({ x: 420 + Math.cos(a) * 70, y: 220 + Math.sin(a) * 70 });
+      for (let x = 490; x <= 600; x += 12) pts.push({ x, y: 285 + 0.2 * (x - 490) });
+    }
+    else if (shape === 'v') pts.push.apply(pts, st.vPts);
+    return pts;
+  }
+  function arcLengths(pts) {
+    const L = [0];
+    for (let i = 1; i < pts.length; i++) L.push(L[i - 1] + Math.hypot(pts[i].x - pts[i - 1].x, pts[i].y - pts[i - 1].y));
+    return L;
+  }
+  function pointAt(pts, s) {
+    const L = arcLengths(pts), total = L[L.length - 1];
+    s = Math.max(0, Math.min(total, s));
+    let i = 1; while (i < L.length - 1 && L[i] < s) i++;
+    const f = (s - L[i - 1]) / (L[i] - L[i - 1] || 1);
+    const x = pts[i - 1].x + f * (pts[i].x - pts[i - 1].x);
+    const y = pts[i - 1].y + f * (pts[i].y - pts[i - 1].y);
+    const dx = pts[i].x - pts[i - 1].x, dy = pts[i].y - pts[i - 1].y, m = Math.hypot(dx, dy) || 1;
+    return { x, y, tx: dx / m, ty: dy / m, total };
+  }
+  function curTrack() { return trackPoints(st.mode === 'playground' ? (st.tracks[0] || 'none') : (st.shape === 'v' ? 'v' : st.shape)); }
+  function energy() {
+    const pts = curTrack();
+    if (!pts.length || !st.placed) return { ke: 0, pe: 0, th: st.th, total: st.th, h: 0, x: 0 };
+    const p = pointAt(pts, st.s);
+    const h = Math.max(0, (groundY - p.y) / PX2M);
+    const ke = 0.5 * st.mass * (st.v / PX2M) * (st.v / PX2M) * 400, pe = st.mass * st.g * h;
+    return { ke, pe, th: st.th, total: ke + pe + st.th, h, x: p.x };
+  }
+  function placeSkaterAt(x, y) {
+    const pts = curTrack(); if (!pts.length) return;
+    // snap to the nearest point on the track
+    let best = 0, bd = 1e9;
+    const L = arcLengths(pts);
+    for (let i = 0; i < pts.length; i++) { const d = Math.hypot(pts[i].x - x, pts[i].y - y); if (d < bd) { bd = d; best = L[i]; } }
+    st.s = best; st.v = 0; st.placed = true; st.path = []; st.graphTrace = []; st.th = 0; st.t = 0;
+    st.playing = true; setPaused(false);
+    document.getElementById('btn-play').textContent = '⏸ Pause';
+  }
+  function step() {
+    if (!st.playing || !st.placed) return;
+    const dt = (slowMode ? 0.5 : 1) / 60;
+    const pts = curTrack(); if (!pts.length) return;
+    const p = pointAt(pts, st.s);
+    const a = st.g * p.ty * PX2M * 0.05 - st.fric * st.g * Math.abs(p.tx) * PX2M * 0.05 * (Math.abs(st.v) > 2 ? Math.sign(st.v) : 0);
+    const v0 = st.v, e0 = 0.5 * st.mass * (v0 / PX2M) * (v0 / PX2M) * 400 + st.mass * st.g * Math.max(0, (groundY - p.y) / PX2M);
+    st.v += a * dt; st.s += st.v * dt; st.t += dt;
+    const p2 = pointAt(pts, st.s);
+    const e1 = 0.5 * st.mass * (st.v / PX2M) * (st.v / PX2M) * 400 + st.mass * st.g * Math.max(0, (groundY - p2.y) / PX2M);
+    if (e1 < e0) st.th += Math.max(0, e0 - e1);
+    if (st.s <= 0) { st.s = 0; st.v = Math.abs(st.v) * 0.4; }
+    if (st.s >= p2.total) { st.s = p2.total; st.v = -Math.abs(st.v) * 0.4; }
+    if (Math.abs(st.v) < 1 && Math.abs(p2.ty) < 0.02) st.v = 0;
+    if (st.showPath) { st.path.push({ x: p2.x, y: p2.y }); if (st.path.length > 400) st.path.shift(); }
+    if (st.mode === 'graphs') { const e = energy(); st.graphTrace.push({ x: p2.x, ke: e.ke, pe: e.pe, th: e.th, tot: e.total }); if (st.graphTrace.length > 300) st.graphTrace.shift(); }
+  }
+  function drawSkater(c, x, y, lean, sk) {
+    c.save(); c.translate(x, y); c.rotate(lean * 0.5);
+    c.fillStyle = '#795548'; c.fillRect(-16, 2, 32, 5);
+    c.fillStyle = '#26221a'; c.beginPath(); c.arc(-10, 9, 3, 0, 7); c.arc(10, 9, 3, 0, 7); c.fill();
+    if (sk.hat === 'cat') {
+      c.fillStyle = '#ffcc80'; c.beginPath(); c.ellipse(0, -14, 14, 10, 0, 0, 7); c.fill();
+      c.beginPath(); c.moveTo(-10, -20); c.lineTo(-6, -30); c.lineTo(-2, -20); c.moveTo(2, -20); c.lineTo(6, -30); c.lineTo(10, -20); c.fill();
+      c.fillStyle = '#26221a'; c.font = '10px sans-serif'; c.fillText('=^.^=', -12, -12);
+    } else if (sk.hat === 'dog') {
+      c.fillStyle = '#a1887f'; c.beginPath(); c.ellipse(0, -14, 15, 10, 0, 0, 7); c.fill();
+      c.beginPath(); c.ellipse(-14, -12, 5, 8, 0.4, 0, 7); c.ellipse(14, -12, 5, 8, -0.4, 0, 7); c.fill();
+      c.fillStyle = '#26221a'; c.beginPath(); c.arc(6, -12, 2.5, 0, 7); c.fill();
+    } else {
+      c.strokeStyle = '#37474f'; c.lineWidth = 4; c.beginPath(); c.moveTo(0, -12); c.lineTo(-6, 0); c.moveTo(0, -12); c.lineTo(6, 0); c.stroke();
+      c.fillStyle = sk.shirt; c.fillRect(-8, -30, 16, 20);
+      c.fillStyle = sk.skin; c.beginPath(); c.arc(0, -38, 8, 0, 7); c.fill();
+      if (sk.hat === 'orange' || sk.hat === 'helmet') { c.fillStyle = '#ef6c00'; c.beginPath(); c.arc(0, -40, 9, Math.PI, 0); c.fill(); c.fillRect(-9, -42, 18, 3); }
+      else if (sk.hat === 'purple') { c.fillStyle = '#7e57c2'; c.beginPath(); c.arc(0, -40, 9, Math.PI, 0); c.fill(); }
+      else if (sk.hat === 'cap') { c.fillStyle = '#00897b'; c.beginPath(); c.arc(0, -40, 8, Math.PI, 0); c.fill(); c.fillRect(0, -42, 12, 3); }
+    }
+    c.restore();
+  }
+  function draw() {
+    const c = ctxOf();
+    c.fillStyle = '#bfe3ff'; c.fillRect(0, 0, W, H);
+    drawClouds(c, nowSec(), W);
+    c.fillStyle = '#8d9e7a'; c.beginPath(); c.moveTo(0, 300); c.lineTo(140, 220); c.lineTo(300, 300); c.fill();
+    c.fillStyle = '#a1887f'; c.fillRect(0, groundY, W, H - groundY);
+    const pts = curTrack();
+    if (st.mode === 'playground' && !st.tracks.length) {
+      c.fillStyle = '#26221a'; c.font = 'bold 18px Georgia'; c.textAlign = 'center';
+      c.fillText('Currently, no track built.', 360, 180);
+      c.font = '15px sans-serif'; c.fillText('Add tracks to start building your own skate park.', 360, 210);
+      c.textAlign = 'left';
+    } else if (pts.length) {
+      c.strokeStyle = '#616161'; c.lineWidth = 12; c.beginPath();
+      pts.forEach((p, i) => i ? c.lineTo(p.x, p.y) : c.moveTo(p.x, p.y)); c.stroke();
+      c.strokeStyle = 'rgba(255,255,255,.8)'; c.lineWidth = 2; c.setLineDash([6, 8]); c.beginPath();
+      pts.forEach((p, i) => i ? c.lineTo(p.x, p.y) : c.moveTo(p.x, p.y)); c.stroke(); c.setLineDash([]);
+      if (st.mode === 'measure') st.vPts.forEach(p => { c.fillStyle = '#d32f2f'; c.beginPath(); c.arc(p.x, p.y, 9, 0, 7); c.fill(); c.strokeStyle = '#fff'; c.lineWidth = 2; c.stroke(); });
+      if (st.mode === 'graphs') { const bp = pts[Math.floor(pts.length / 2)]; c.fillStyle = '#d32f2f'; c.beginPath(); c.arc(bp.x, bp.y, 9, 0, 7); c.fill(); }
+    }
+    if (st.showPath) { c.fillStyle = 'rgba(194,65,12,.5)'; st.path.forEach(p => { c.beginPath(); c.arc(p.x, p.y, 2.5, 0, 7); c.fill(); }); }
+    if (!st.placed) {
+      drawSkater(c, 640, groundY - 12, 0, SKATERS[st.skater]);
+      c.fillStyle = '#d32f2f'; c.beginPath(); c.arc(640, groundY + 2, 4, 0, 7); c.fill();
+      c.fillStyle = '#26221a'; c.font = '13px sans-serif'; c.fillText('Drag ' + SKATERS[st.skater].name + ' onto the track!', 470, groundY - 60);
+    } else {
+      const p = pointAt(pts, st.s);
+      drawSkater(c, p.x, p.y - 12, Math.atan2(p.ty, p.tx), SKATERS[st.skater]);
+      if (st.showSpeed) { const e = energy(); c.fillStyle = '#26221a'; c.font = 'bold 14px sans-serif'; c.fillText('Speed ' + fmt(Math.abs(st.v) / PX2M, 1) + ' m/s', 20, 30); c.fillText('Height ' + fmt(e.h, 1) + ' m', 20, 50); }
+      if (st.showPie) {
+        const e = energy(), tot = Math.max(1, e.total), cx = 640, cy = 70, r = 34;
+        let a0 = -Math.PI / 2;
+        [['KE', e.ke, '#2e7d32'], ['PE', e.pe, '#3949ab'], ['Thermal', e.th, '#ef6c00']].forEach(seg => {
+          const a1 = a0 + (seg[1] / tot) * Math.PI * 2;
+          c.fillStyle = seg[2]; c.beginPath(); c.moveTo(cx, cy); c.arc(cx, cy, r, a0, a1); c.fill(); a0 = a1;
+        });
+        c.fillStyle = '#26221a'; c.font = 'bold 12px sans-serif'; c.fillText('Energy pie', cx - 30, cy + r + 16);
+      }
+      if (st.mode === 'measure') {
+        c.fillStyle = '#ede7f6'; c.strokeStyle = '#7e57c2'; c.lineWidth = 2; c.strokeRect(20, 20, 170, 110);
+        const e = energy();
+        c.fillStyle = '#26221a'; c.font = 'bold 13px sans-serif'; c.fillText('Energy', 30, 40);
+        c.font = '13px sans-serif';
+        c.fillText('Kinetic: ' + (st.probe ? fmt(e.ke, 0) + ' J' : '—'), 30, 62);
+        c.fillText('Potential: ' + (st.probe ? fmt(e.pe, 0) + ' J' : '—'), 30, 82);
+        c.fillText('Thermal: ' + (st.probe ? fmt(e.th, 0) + ' J' : '—'), 30, 102);
+        c.fillText('Total: ' + (st.probe ? fmt(e.total, 0) + ' J' : '—'), 30, 122);
+        if (st.probe) {
+          c.strokeStyle = '#26221a'; c.lineWidth = 2; c.beginPath(); c.moveTo(200, 40); c.lineTo(st.probe.x, st.probe.y); c.stroke();
+          c.strokeStyle = '#d32f2f'; c.beginPath(); c.moveTo(st.probe.x - 10, st.probe.y); c.lineTo(st.probe.x + 10, st.probe.y); c.moveTo(st.probe.x, st.probe.y - 10); c.lineTo(st.probe.x, st.probe.y + 10); c.stroke();
+        }
+      }
+      if (st.mode === 'graphs' && st.graphTrace.length > 1) {
+        c.fillStyle = '#fff'; c.strokeStyle = '#26221a'; c.strokeRect(20, 240, 300, 130);
+        c.fillStyle = '#26221a'; c.font = 'bold 12px sans-serif'; c.fillText('Energy vs Position', 30, 258);
+        const mx = Math.max.apply(null, st.graphTrace.map(p => Math.max(p.ke, p.pe, p.th, p.tot, 1)));
+        const plot = (key, col) => { c.strokeStyle = col; c.lineWidth = 2; c.beginPath(); st.graphTrace.forEach((p, i) => { const x = 30 + (p.x - 120) / 480 * 280, y = 360 - (p[key] / mx) * 100; i ? c.lineTo(x, y) : c.moveTo(x, y); }); c.stroke(); };
+        plot('ke', '#2e7d32'); plot('pe', '#3949ab'); plot('th', '#ef6c00'); plot('tot', '#7e57c2');
+      }
+    }
+    const e = energy();
+    setReadouts([['Kinetic energy', fmt(e.ke, 0), 'J'], ['Potential energy', fmt(e.pe, 0), 'J'], ['Thermal', fmt(e.th, 0), 'J'], ['Total energy', fmt(e.total, 0), 'J'], ['Mass', st.mass, 'kg']]);
+  }
+  function loop() { step(); draw(); if (current === sim) raf = requestAnimationFrame(loop); }
+  stepFn = () => { const was = st.playing; st.playing = true; step(); st.playing = was; draw(); };
+  function buildControls() {
+    const ctl = document.getElementById('controls'); ctl.innerHTML = '';
+    const m = st.mode;
+    if (m !== 'playground') {
+      ctl.appendChild(checkRow('Pie Chart', st.showPie, v => { st.showPie = v; }));
+      ctl.appendChild(checkRow('Speed', st.showSpeed, v => { st.showSpeed = v; }));
+      ctl.appendChild(checkRow('Path', st.showPath, v => { st.showPath = v; }));
+      ctl.appendChild(checkRow('Stick to Track', st.stick, v => { st.stick = v; }));
+      const shapes = el('div', 'ctl'); shapes.innerHTML = '<label><span>Track shape</span></label><div class="radios">' +
+        [['Parabola', 'parabola'], ['Ramp', 'ramp'], ['Double Well', 'doublewell'], ['Loop', 'loop']].map(o => '<label class="radio-opt"><input type="radio" name="trk" value="' + o[1] + '"' + (st.shape === o[1] ? ' checked' : '') + '> ' + o[0] + '</label>').join('') + '</div>';
+      shapes.querySelectorAll('input').forEach(r => r.addEventListener('change', () => { st.shape = r.value; st.placed = false; st.v = 0; st.playing = false; }));
+      ctl.appendChild(shapes);
+      ctl.appendChild(sliderRow('Friction — None to Lots', 0, 1, 0.05, st.fric, '', v => { st.fric = v; }));
+      ctl.appendChild(sliderRow('Gravity', 1, 26, 0.1, st.g, 'm/s²', v => { st.g = v; }));
+      ctl.appendChild(sliderRow('Mass', 5, 100, 1, st.mass, 'kg', v => { st.mass = v; }));
+      const sk = el('div', 'ctl'); sk.innerHTML = '<label><span>Skater Selection</span></label><div class="skaters">' +
+        SKATERS.map((s, i) => '<button type="button" class="skater-btn' + (st.skater === i ? ' on' : '') + '" data-i="' + i + '">' + s.name + '</button>').join('') + '</div>';
+      sk.querySelectorAll('.skater-btn').forEach(b => b.addEventListener('click', () => { st.skater = parseInt(b.dataset.i, 10); buildControls(); }));
+      ctl.appendChild(sk);
+    } else {
+      ctl.appendChild(el('p', 'note', 'Playground starts empty. Add a track, then drag a skater onto it.'));
+      const add = el('button', 'ghost-btn', '＋ Add Track'); add.addEventListener('click', () => { st.tracks = ['parabola']; st.shape = 'parabola'; buildControls(); draw(); });
+      ctl.appendChild(add);
+      const erase = el('button', 'ghost-btn', 'Erase Tracks'); erase.disabled = !st.tracks.length; erase.addEventListener('click', () => { st.tracks = []; st.placed = false; buildControls(); draw(); });
+      ctl.appendChild(erase);
+      ctl.appendChild(sliderRow('Mass', 5, 100, 1, st.mass, 'kg', v => { st.mass = v; }));
+    }
+    ctl.appendChild(el('p', 'note', 'Drag the skater onto the track — the red dot under the board snaps on. Restart Skater is greyed until the skater is placed.'));
+  }
+  document.getElementById('btn-play').onclick = () => { if (!st.placed) { setTip('Drag the skater onto the track first!'); return; } st.playing = !st.playing; setPaused(!st.playing); document.getElementById('btn-play').textContent = st.playing ? '⏸ Pause' : '▶ Play'; };
+  document.getElementById('btn-reset').onclick = () => { st.placed = false; st.v = 0; st.playing = false; st.path = []; st.graphTrace = []; st.th = 0; setPaused(true); document.getElementById('btn-play').textContent = '▶ Play'; document.getElementById('winbox').classList.remove('show'); buildControls(); };
+  document.getElementById('btn-challenge').onclick = () => { setTip('Challenge: with friction at 0, the skater should come back up to (almost) the same height it started from. Try it — that is energy conservation.'); };
+  canvas().onpointerdown = e => {
+    const r = canvas().getBoundingClientRect(), x = (e.clientX - r.left) * 720 / r.width, y = (e.clientY - r.top) * 420 / r.height;
+    if (st.mode === 'measure') {
+      const hit = st.vPts.findIndex(p => Math.hypot(x - p.x, y - p.y) < 16);
+      if (hit >= 0) {
+        const move = ev => { const mx = (ev.clientX - r.left) * 720 / r.width, my = (ev.clientY - r.top) * 420 / r.height; st.vPts[hit] = { x: Math.max(60, Math.min(660, mx)), y: Math.max(80, Math.min(340, my)) }; };
+        const up = () => { removeEventListener('pointermove', move); removeEventListener('pointerup', up); };
+        addEventListener('pointermove', move); addEventListener('pointerup', up); return;
+      }
+      st.probe = { x, y }; return;
+    }
+    if (!st.placed && Math.hypot(x - 640, y - (groundY - 12)) < 50) {
+      const up = ev => {
+        removeEventListener('pointerup', up);
+        const mx = (ev.clientX - r.left) * 720 / r.width, my = (ev.clientY - r.top) * 420 / r.height;
+        if (my < groundY - 20) placeSkaterAt(mx, my);
+      };
+      addEventListener('pointerup', up);
+    }
+  };
+  setTheory('<details open><summary>Theory — in one breath</summary><p>Energy is conserved: <code>KE + PE = ½mv² + mgh</code> stays the same while the skater slides (friction turns some of it into heat). That is why the skater climbs back to (almost) the height it started from.</p></details><details><summary>Check it yourself</summary><p>Mass 60 kg, height 6 m: PE = 60 × 9.8 × 6 = 3528 J. At the bottom that is all kinetic: v = √(2 × 3528 / 60) = 10.8 m/s.</p></details>');
+  modeTiles(sim, mode => { st.mode = mode; if (mode === 'measure') st.shape = 'v'; if (mode === 'playground') { st.tracks = []; st.placed = false; } buildControls(); loop(); });
+  buildControls(); draw();
+}
+
+/* ---------- BALANCING CHEMICAL EQUATIONS — PhET screens: Intro / Equations / Game ----------
+   Rebuilt to the PhET study (2026-11-30). Original Arjuna code/art/text.
+   Reactants / Products white boxes, spinner coefficients, jiggling molecule
+   clusters; "Make Ammonia" / "Separate Water" / "Combust Methane".
+   Game: levels 1–3, 5 stars, 5 challenges, Check, Timer Off, Score. */
+function buildBalancing(sim) {
+  const ATOMS = { H: '#ffffff', O: '#d32f2f', N: '#3949ab', C: '#26221a', Fe: '#b45309', Cl: '#2e7d32', Na: '#7e57c2', S: '#f9a825' };
+  const RXNS = [
+    { name: 'Make Ammonia', r: [['N₂', { N: 2 }, 1], ['H₂', { H: 2 }, 1]], p: [['NH₃', { N: 1, H: 3 }, 1]], ans: [1, 3, 2] },
+    { name: 'Separate Water', r: [['H₂O', { H: 2, O: 1 }, 1]], p: [['H₂', { H: 2 }, 1], ['O₂', { O: 2 }, 1]], ans: [2, 2, 1] },
+    { name: 'Combust Methane', r: [['CH₄', { C: 1, H: 4 }, 1], ['O₂', { O: 2 }, 1]], p: [['CO₂', { C: 1, O: 2 }, 1], ['H₂O', { H: 2, O: 1 }, 1]], ans: [1, 2, 1, 2] },
+    { name: 'Burn Hydrogen', r: [['H₂', { H: 2 }, 1], ['O₂', { O: 2 }, 1]], p: [['H₂O', { H: 2, O: 1 }, 1]], ans: [2, 1, 2] },
+    { name: 'Rust Iron', r: [['Fe', { Fe: 1 }, 1], ['O₂', { O: 2 }, 1]], p: [['Fe₂O₃', { Fe: 2, O: 3 }, 1]], ans: [4, 3, 2] },
+    { name: 'Make Salt', r: [['Na', { Na: 1 }, 1], ['Cl₂', { Cl: 2 }, 1]], p: [['NaCl', { Na: 1, Cl: 1 }, 1]], ans: [2, 1, 2] }
+  ];
+  const st = { rxn: 0, coeffs: [], mode: 'intro', level: 0, challenge: 0, score: 0, stars: [0, 0, 0], timerOff: true, gameOn: false, order: [] };
+  function cur() { return RXNS[st.rxn]; }
+  function resetCoeffs() { const r = cur(); st.coeffs = r.r.concat(r.p).map(s => s[2]); }
+  function counts(side) {
+    const r = cur(), c = {};
+    const list = side === 'r' ? r.r : r.p;
+    const off = side === 'r' ? 0 : r.r.length;
+    list.forEach((s, i) => { const n = st.coeffs[off + i]; Object.keys(s[1]).forEach(a => { c[a] = (c[a] || 0) + s[1][a] * n; }); });
+    return c;
+  }
+  function balanced() { const a = counts('r'), b = counts('p'); const keys = new Set(Object.keys(a).concat(Object.keys(b))); let ok = true; keys.forEach(k => { if ((a[k] || 0) !== (b[k] || 0)) ok = false; }); return ok; }
+  function drawMolecule(c, x, y, atoms, t) {
+    const keys = Object.keys(atoms), n = keys.reduce((s, k) => s + atoms[k], 0);
+    const jig = Math.sin(t * 2 + x) * 1.5;
+    let i = 0;
+    keys.forEach(k => { for (let j = 0; j < atoms[k]; j++) { const ox = (i - (n - 1) / 2) * 16, oy = (i % 2 ? 8 : -8) + jig; c.fillStyle = ATOMS[k] || '#888'; c.beginPath(); c.arc(x + ox, y + oy, 10, 0, 7); c.fill(); c.strokeStyle = '#26221a'; c.lineWidth = 1.5; c.stroke(); c.fillStyle = '#26221a'; c.font = 'bold 9px sans-serif'; c.textAlign = 'center'; c.fillText(k, x + ox, y + oy + 3); c.textAlign = 'left'; i++; } });
+  }
+  function draw() {
+    const c = ctxOf(), t = nowSec();
+    c.fillStyle = '#e3f2fd'; c.fillRect(0, 0, 720, 420);
+    const r = cur();
+    // two white boxes: Reactants | Products, big blue arrow between
+    c.fillStyle = '#fff'; c.strokeStyle = '#26221a'; c.lineWidth = 2;
+    c.strokeRect(30, 60, 280, 240); c.strokeRect(410, 60, 280, 240);
+    c.fillStyle = '#26221a'; c.font = 'bold 16px Georgia'; c.fillText('Reactants', 40, 84); c.fillText('Products', 420, 84);
+    c.fillStyle = '#1565c0'; c.beginPath(); c.moveTo(330, 170); c.lineTo(390, 170); c.lineTo(390, 150); c.lineTo(420, 180); c.lineTo(390, 210); c.lineTo(390, 190); c.lineTo(330, 190); c.fill();
+    // molecule clusters, jiggling gently
+    const drawSide = (list, off, x0, w) => {
+      list.forEach((s, i) => {
+        const n = st.coeffs[off + i];
+        const show = Math.min(n, 4);
+        for (let k = 0; k < show; k++) drawMolecule(c, x0 + 60 + (k % 2) * 110, 150 + Math.floor(k / 2) * 60, s[1], t + i);
+        c.fillStyle = '#26221a'; c.font = 'bold 15px sans-serif';
+        c.fillText(n + ' × ' + s[0] + (n > 4 ? '  (showing 4)' : ''), x0 + 20, 105 + i * 0);
+      });
+    };
+    drawSide(r.r, 0, 30, 280); drawSide(r.p, r.r.length, 410, 280);
+    // atom counts
+    const a = counts('r'), b = counts('p');
+    c.font = '13px sans-serif'; c.fillStyle = '#26221a';
+    c.fillText('Atoms in: ' + Object.keys(a).map(k => k + ' ' + a[k]).join(', '), 40, 330);
+    c.fillText('Atoms out: ' + Object.keys(b).map(k => k + ' ' + b[k]).join(', '), 420, 330);
+    if (st.gameOn) {
+      c.fillStyle = '#1565c0'; c.fillRect(0, 0, 720, 34);
+      c.fillStyle = '#fff'; c.font = 'bold 14px sans-serif';
+      c.fillText('Level: ' + (st.level + 1) + '  |  Challenge ' + (st.challenge + 1) + ' of 5  |  Score: ' + st.score, 16, 22);
+      c.fillText('★'.repeat(st.stars[st.level]) + '☆'.repeat(5 - st.stars[st.level]), 560, 22);
+    }
+    if (balanced()) {
+      c.fillStyle = '#2e7d32'; c.font = 'bold 20px Georgia'; c.textAlign = 'center';
+      c.fillText('✓ Balanced! Every atom is accounted for.', 360, 380); c.textAlign = 'left';
+    }
+    setReadouts([['Reaction', r.name, ''], ['Balanced', balanced() ? 'Yes ✓' : 'Not yet', ''], ['Score', st.score, 'pts']]);
+  }
+  function loop() { draw(); if (current === sim) raf = requestAnimationFrame(loop); }
+  function checkWin() {
+    if (!balanced()) { setTip('Not balanced yet — count the atoms on each side. Which element is short?', 'think'); return; }
+    if (st.gameOn) {
+      st.score += 100; st.stars[st.level] = Math.max(st.stars[st.level], st.challenge + 1);
+      if (st.challenge < 4) { st.challenge++; st.rxn = st.order[st.challenge]; resetCoeffs(); buildControls(); setTip('Correct! +100 points. Challenge ' + (st.challenge + 1) + ' of 5.'); }
+      else { st.gameOn = false; win(sim, 'Level ' + (st.level + 1) + ' complete! Score ' + st.score + ' — ' + st.stars[st.level] + ' stars.'); buildControls(); }
+    } else {
+      win(sim, cur().name + ' is balanced! ' + cur().ans.join(' : ') + ' — atoms in = atoms out.');
+    }
+  }
+  function buildControls() {
+    const ctl = document.getElementById('controls'); ctl.innerHTML = '';
+    const r = cur();
+    if (st.mode === 'game' && !st.gameOn) {
+      ctl.appendChild(el('h3', '', 'Choose Your Level'));
+      [0, 1, 2].forEach(lv => {
+        const card = el('div', 'level-card');
+        card.innerHTML = '<b>Level ' + (lv + 1) + '</b><div class="stars">' + '★'.repeat(st.stars[lv]) + '☆'.repeat(5 - st.stars[lv]) + '</div><p>' + st.stars[lv] + ' Stars</p>';
+        card.addEventListener('click', () => { st.level = lv; st.challenge = 0; st.score = 0; st.gameOn = true; st.order = [0, 1, 2, 3, 4].map(i => (i + lv) % RXNS.length); st.rxn = st.order[0]; resetCoeffs(); buildControls(); });
+        ctl.appendChild(card);
+      });
+      ctl.appendChild(checkRow('Timer Off', st.timerOff, v => { st.timerOff = v; }));
+      ctl.appendChild(el('p', 'note', 'Five challenges per level. Balance each equation to earn a star.'));
+      return;
+    }
+    r.r.concat(r.p).forEach((s, i) => {
+      const sp = spinnerRow(s[0] + ' coefficient', st.coeffs[i], 0, 9, v => { st.coeffs[i] = v; });
+      ctl.appendChild(sp);
+    });
+    const chk = el('button', 'big-play', '✓ Check'); chk.style.marginTop = '10px';
+    chk.addEventListener('click', checkWin);
+    ctl.appendChild(chk);
+    if (st.gameOn) {
+      const so = el('button', 'ghost-btn', 'Start Over'); so.addEventListener('click', () => { st.gameOn = false; st.challenge = 0; buildControls(); });
+      ctl.appendChild(so);
+    }
+    const pick = el('div', 'ctl'); pick.innerHTML = '<label><span>Reaction</span></label><div class="radios">' +
+      RXNS.slice(0, 3).map((x, i) => '<label class="radio-opt"><input type="radio" name="rxn" value="' + i + '"' + (st.rxn === i ? ' checked' : '') + '> ' + x.name + '</label>').join('') + '</div>';
+    pick.querySelectorAll('input').forEach(inp => inp.addEventListener('change', () => { st.rxn = parseInt(inp.value, 10); resetCoeffs(); buildControls(); }));
+    ctl.appendChild(pick);
+  }
+  document.getElementById('btn-play').onclick = () => { setTip('No play button here — just spin the coefficients until both sides match.'); };
+  document.getElementById('btn-reset').onclick = () => { resetCoeffs(); st.gameOn = false; document.getElementById('winbox').classList.remove('show'); buildControls(); };
+  document.getElementById('btn-challenge').onclick = () => { setTip('Challenge: balance ' + cur().name + ' — the answer is ' + cur().ans.join(' : ') + '. Can you find it without peeking?'); };
+  setTheory('<details open><summary>Theory — in one breath</summary><p>Atoms are never created or destroyed in a reaction — so the number of each atom must be the same on both sides. Coefficients multiply whole molecules; you cannot change the little subscripts.</p></details><details><summary>Answers</summary><p>Make Ammonia 1 : 3 : 2 · Separate Water 2 : 2 : 1 · Combust Methane 1 : 2 : 1 : 2 · Burn Hydrogen 2 : 1 : 2 · Rust Iron 4 : 3 : 2 · Make Salt 2 : 1 : 2.</p></details>');
+  resetCoeffs();
+  modeTiles(sim, mode => { st.mode = mode; if (mode === 'game') st.gameOn = false; buildControls(); loop(); });
+  buildControls(); draw();
+}
+
+/* ---------- GRAPHING LINES — PhET screens: Slope / Slope-Intercept / Point-Slope / Line Game ----------
+   Rebuilt to the PhET study (2026-11-30). Original Arjuna code/art/text.
+   Pale-yellow grid −10 to 10, draggable points SNAPPING to integers,
+   rise/run arrows, formula updating live with the line, Save Line /
+   Erase Lines, y = mx + b spinners, reference lines y = x / y = −x. */
+function buildGraphingLines(sim) {
+  const st = { mode: 'slope', p1: { x: 1, y: 2 }, p2: { x: 3, y: 4 }, m: 2 / 3, b: 1,
+    showSlope: true, showGrid: true, showYx: false, showYnx: false,
+    saved: [], target: { p1: { x: -2, y: -1 }, p2: { x: 4, y: 5 } }, gameScore: 0, won: false };
+  const W = 720, H = 420, OX = 360, OY = 210, S = 18; // 18 px = 1 unit
+  const toPx = p => ({ x: OX + p.x * S, y: OY - p.y * S });
+  const toGrid = (x, y) => ({ x: Math.max(-10, Math.min(10, Math.round((x - OX) / S))), y: Math.max(-10, Math.min(10, Math.round((OY - y) / S))) });
+  const slope = () => (st.p2.x - st.p1.x) === 0 ? null : (st.p2.y - st.p1.y) / (st.p2.x - st.p1.x);
+  function drawLine(c, p1, p2, col, dashed) {
+    const a = toPx(p1), b = toPx(p2);
+    const dx = b.x - a.x, dy = b.y - a.y, L = Math.hypot(dx, dy) || 1, ux = dx / L, uy = dy / L;
+    c.strokeStyle = col; c.lineWidth = 3; if (dashed) c.setLineDash([6, 6]);
+    c.beginPath(); c.moveTo(a.x - ux * 400, a.y - uy * 400); c.lineTo(b.x + ux * 400, b.y + uy * 400); c.stroke(); c.setLineDash([]);
+    c.fillStyle = col;
+    [[b.x + ux * 400, b.y + uy * 400, Math.atan2(uy, ux)], [a.x - ux * 400, a.y - uy * 400, Math.atan2(-uy, -ux)]].forEach(t => {
+      c.beginPath(); c.moveTo(t[0] + Math.cos(t[2]) * 12, t[1] + Math.sin(t[2]) * 12);
+      c.lineTo(t[0] + Math.cos(t[2] + 2.6) * 12, t[1] + Math.sin(t[2] + 2.6) * 12);
+      c.lineTo(t[0] + Math.cos(t[2] - 2.6) * 12, t[1] + Math.sin(t[2] - 2.6) * 12); c.fill();
+    });
+  }
+  function draw() {
+    const c = ctxOf();
+    c.fillStyle = '#fff8e1'; c.fillRect(0, 0, W, H);
+    if (st.showGrid) {
+      c.strokeStyle = '#e8dcc0'; c.lineWidth = 1;
+      for (let i = -10; i <= 10; i++) { c.beginPath(); c.moveTo(OX + i * S, 10); c.lineTo(OX + i * S, 410); c.stroke(); c.beginPath(); c.moveTo(160, OY + i * S); c.lineTo(560, OY + i * S); c.stroke(); }
+    }
+    c.strokeStyle = '#26221a'; c.lineWidth = 2;
+    c.beginPath(); c.moveTo(OX, 10); c.lineTo(OX, 410); c.moveTo(160, OY); c.lineTo(560, OY); c.stroke();
+    c.fillStyle = '#26221a'; c.font = '11px sans-serif';
+    for (let i = -10; i <= 10; i += 2) { c.fillText(String(i), OX + i * S - 3, OY + 14); if (i !== 0) c.fillText(String(i), OX + 6, OY - i * S + 4); }
+    if (st.showYx) drawLine(c, { x: -10, y: -10 }, { x: 10, y: 10 }, '#9e9e9e', true);
+    if (st.showYnx) drawLine(c, { x: -10, y: 10 }, { x: 10, y: -10 }, '#9e9e9e', true);
+    st.saved.forEach(l => drawLine(c, l.p1, l.p2, '#90a4ae', true));
+    if (st.mode === 'game') drawLine(c, st.target.p1, st.target.p2, '#d32f2f', true);
+    const m = slope();
+    if (m !== null) drawLine(c, st.p1, st.p2, '#26221a', false);
+    // rise / run arrows
+    if (st.showSlope && m !== null) {
+      const a = toPx(st.p1), b = toPx(st.p2);
+      c.strokeStyle = '#1565c0'; c.lineWidth = 3;
+      c.beginPath(); c.moveTo(b.x, a.y); c.lineTo(b.x, b.y); c.stroke();
+      c.beginPath(); c.moveTo(a.x, a.y); c.lineTo(b.x, a.y); c.stroke();
+      c.fillStyle = '#1565c0'; c.font = 'bold 13px sans-serif';
+      c.fillText('rise ' + (st.p2.y - st.p1.y), b.x + 6, (a.y + b.y) / 2);
+      c.fillText('run ' + (st.p2.x - st.p1.x), (a.x + b.x) / 2 - 10, a.y - 8);
+    }
+    // draggable points (snap to integers)
+    const pt = (p, col, label) => {
+      const q = toPx(p);
+      c.fillStyle = col; c.beginPath(); c.arc(q.x, q.y, 9, 0, 7); c.fill(); c.strokeStyle = '#26221a'; c.lineWidth = 2; c.stroke();
+      c.fillStyle = '#26221a'; c.font = 'bold 12px sans-serif'; c.fillText(label + ' (' + p.x + ', ' + p.y + ')', q.x + 12, q.y - 10);
+    };
+    pt(st.p1, '#7e57c2', 'P1'); pt(st.p2, '#c0ca33', 'P2');
+    c.fillStyle = '#26221a'; c.font = 'bold 15px Georgia';
+    if (m === null) c.fillText('vertical line — slope is undefined', 30, 30);
+    else if (st.mode === 'slope-intercept') c.fillText('y = ' + fmt(m, 2) + 'x + ' + fmt(st.b, 2), 30, 30);
+    else c.fillText('slope is ' + (Number.isInteger(m) ? m : m.toFixed(2)), 30, 30);
+    const bInt = st.p1.y - (m === null ? 0 : m * st.p1.x);
+    setReadouts([
+      ['Slope m', m === null ? 'undefined' : fmt(m, 2), ''],
+      ['Formula', m === null ? 'x = ' + st.p1.x : 'm = (' + st.p2.y + '−' + st.p1.y + ')/(' + st.p2.x + '−' + st.p1.x + ') = ' + fmt(m, 2), ''],
+      ['y-intercept', m === null ? '—' : fmt(bInt, 2), ''],
+      ['Score', st.gameScore, 'pts']
+    ]);
+  }
+  function loop() { draw(); if (current === sim) raf = requestAnimationFrame(loop); }
+  function applySlopeIntercept() {
+    // y = m x + b spinners: rebuild the two points from m and b
+    st.p1 = { x: 0, y: Math.max(-10, Math.min(10, Math.round(st.b))) };
+    st.p2 = { x: 3, y: Math.max(-10, Math.min(10, Math.round(st.m * 3 + st.b))) };
+  }
+  function buildControls() {
+    const ctl = document.getElementById('controls'); ctl.innerHTML = '';
+    const m = st.mode;
+    if (m === 'slope-intercept' || m === 'point-slope') {
+      ctl.appendChild(el('p', 'note', m === 'slope-intercept' ? 'Equation: y = mx + b — spin m and b, the line follows.' : 'Equation: y − y₁ = m(x − x₁) — spin m, the line pivots on P1.'));
+      const ms = spinnerRow('Slope m (×⅓ steps)', Math.round(st.m * 3), -30, 30, v => { st.m = v / 3; applySlopeIntercept(); });
+      ctl.appendChild(ms);
+      if (m === 'slope-intercept') {
+        const bs = spinnerRow('Intercept b', Math.round(st.b), -10, 10, v => { st.b = v; applySlopeIntercept(); });
+        ctl.appendChild(bs);
+      }
+    }
+    ctl.appendChild(checkRow('Slope (rise/run arrows)', st.showSlope, v => { st.showSlope = v; }));
+    ctl.appendChild(checkRow('Grid', st.showGrid, v => { st.showGrid = v; }));
+    ctl.appendChild(checkRow('Reference line y = x', st.showYx, v => { st.showYx = v; }));
+    ctl.appendChild(checkRow('Reference line y = −x', st.showYnx, v => { st.showYnx = v; }));
+    const sv = el('button', 'ghost-btn', '💾 Save Line'); sv.addEventListener('click', () => { st.saved.push({ p1: { ...st.p1 }, p2: { ...st.p2 } }); setTip('Line saved — it stays faintly on the grid. Erase Lines clears all saved lines.'); });
+    ctl.appendChild(sv);
+    const er = el('button', 'ghost-btn', '🧽 Erase Lines'); er.disabled = !st.saved.length; er.addEventListener('click', () => { st.saved = []; buildControls(); });
+    ctl.appendChild(er);
+    if (m === 'game') {
+      const chk = el('button', 'big-play', '✓ Check my line'); chk.style.marginTop = '10px';
+      chk.addEventListener('click', () => {
+        const m1 = slope(), m2 = (st.target.p2.y - st.target.p1.y) / (st.target.p2.x - st.target.p1.x);
+        const b1 = st.p1.y - m1 * st.p1.x, b2 = st.target.p1.y - m2 * st.target.p1.x;
+        if (Math.abs(m1 - m2) < 0.01 && Math.abs(b1 - b2) < 0.1) { st.gameScore += 100; win(sim, 'Your line matches the red target line! +100 points.'); st.target = { p1: { x: -3, y: 2 }, p2: { x: 3, y: -4 } }; }
+        else setTip('Not quite — compare the slopes: yours ' + fmt(m1, 2) + ', target ' + fmt(m2, 2) + '. Move P1 or P2.', 'think');
+      });
+      ctl.appendChild(chk);
+      ctl.appendChild(el('p', 'note', 'Line Game: drag P1 and P2 until your black line lies exactly on the red dashed target line.'));
+    }
+    ctl.appendChild(el('p', 'note', 'Drag the points — they SNAP to whole numbers on the grid. Everything (line, arrows, formula) updates instantly.'));
+  }
+  document.getElementById('btn-play').onclick = () => { setTip('No play button here — just drag the points.'); };
+  document.getElementById('btn-reset').onclick = () => { st.p1 = { x: 1, y: 2 }; st.p2 = { x: 3, y: 4 }; st.saved = []; st.m = 2 / 3; st.b = 1; document.getElementById('winbox').classList.remove('show'); buildControls(); };
+  document.getElementById('btn-challenge').onclick = () => { setTip('Challenge: make a line with slope exactly 2 — pick two points with rise 2 for every run 1.'); };
+  canvas().onpointerdown = e => {
+    const r = canvas().getBoundingClientRect(), x = (e.clientX - r.left) * 720 / r.width, y = (e.clientY - r.top) * 420 / r.height;
+    const a = toPx(st.p1), b = toPx(st.p2);
+    const pick = Math.hypot(x - a.x, y - a.y) < 24 ? 'p1' : (Math.hypot(x - b.x, y - b.y) < 24 ? 'p2' : null);
+    if (!pick) return;
+    const move = ev => {
+      const mx = (ev.clientX - r.left) * 720 / r.width, my = (ev.clientY - r.top) * 420 / r.height;
+      st[pick] = toGrid(mx, my);
+      if (st.mode === 'slope-intercept' || st.mode === 'point-slope') { const mm = slope(); if (mm !== null) st.m = Math.round(mm * 3) / 3; }
+    };
+    const up = () => { removeEventListener('pointermove', move); removeEventListener('pointerup', up);
+      if (st.mode === 'slope-intercept') { const mm = slope(); if (mm !== null) { st.m = Math.round(mm * 3) / 3; st.b = Math.round((st.p1.y - st.m * st.p1.x) * 10) / 10; } }
+      buildControls(); };
+    addEventListener('pointermove', move); addEventListener('pointerup', up);
+  };
+  setTheory('<details open><summary>Theory — in one breath</summary><p>Slope <code>m = (y₂−y₁)/(x₂−x₁) = rise/run</code> — how steep the line is. In <code>y = mx + b</code>, <code>m</code> is the slope and <code>b</code> is where the line crosses the y-axis.</p></details><details><summary>Check it yourself</summary><p>Points (1, 2) and (3, 4): m = (4−2)/(3−1) = 2/2 = 1. Drag P2 to (5, 7): m = (7−2)/(5−1) = 5/4.</p></details>');
+  modeTiles(sim, mode => { st.mode = mode; if (mode === 'slope-intercept') applySlopeIntercept(); buildControls(); loop(); });
+  buildControls(); draw();
+}
+
+/* ---------- GODOT 3D LAB — fixed wiring ----------
+   BUG FIX (v7): the old builder embedded godot-lab-web/index.html in an
+   iframe unconditionally. That export is 38 MB of binaries that are NOT
+   committed to GitHub (the push tool takes text only), so on any hosted
+   deployment the iframe 404s — the user reported "not working". The fix:
+   probe for the export first (HEAD godot-lab-web/index.pck). If it exists,
+   embed the real Godot lab. If it does not — or it fails to load — play a
+   built-in in-page 3D lab instead (same physics, bounce/roll, dust, sound),
+   and say so plainly. No dead iframe, ever. */
+function buildGodotFallback(sim) {
+  const st = { u: 25, ang: 45, g: 9.8, h: 10, target: 64, ball: null, t: 0, playing: false, bounce: 0, rollX: 0, rollV: 0, shots: [], flash: 0 };
+  const W = 720, H = 420, horizon = 150, groundY = 380;
+  const pred = () => ArjunaCalc.projectile(st.u, st.ang, st.g, st.h);
+  // pseudo-3D: depth compresses with distance (z), ground is a perspective grid
+  const proj3 = (x, y, z) => { const f = 1 / (1 + z / 220); return { x: 360 + (x - 360) * f, y: horizon + (y - horizon) * f, f }; };
+  function draw() {
+    const c = ctxOf(), t = nowSec();
+    // sky + mountains + sun
+    c.fillStyle = '#7ec8f7'; c.fillRect(0, 0, W, horizon);
+    c.fillStyle = '#90a4ae'; c.beginPath(); c.moveTo(0, horizon); c.lineTo(120, 70); c.lineTo(240, horizon); c.moveTo(180, horizon); c.lineTo(340, 50); c.lineTo(500, horizon); c.moveTo(420, horizon); c.lineTo(580, 80); c.lineTo(720, horizon); c.fill();
+    c.fillStyle = '#ffd54f'; c.beginPath(); c.arc(640, 50, 24, 0, 7); c.fill();
+    drawClouds(c, t, W);
+    // perspective ground grid
+    c.fillStyle = '#4caf50'; c.fillRect(0, horizon, W, H - horizon);
+    c.strokeStyle = 'rgba(255,255,255,.35)'; c.lineWidth = 1;
+    for (let i = -6; i <= 6; i++) { c.beginPath(); c.moveTo(360 + i * 14, horizon); c.lineTo(360 + i * 130, H); c.stroke(); }
+    for (let z = 0; z < 8; z++) { const y = horizon + (z + 1) * (z + 1) * 4.4; c.beginPath(); c.moveTo(0, y); c.lineTo(W, y); c.stroke(); }
+    // distance markers
+    c.fillStyle = '#26221a'; c.font = '12px sans-serif';
+    for (let m = 0; m <= 80; m += 10) { const p = proj3(360 + (m - 40) * 8, groundY, m * 2); c.fillText(m + ' m', p.x - 10, groundY + 20); }
+    const s = 5; // scene scale for the 2D flight overlay
+    const pv = { x: 90, y: groundY - st.h * s - 10 };
+    // pedestal + cannon
+    c.fillStyle = '#8d6e63'; c.fillRect(64, pv.y + 6, 52, groundY - pv.y);
+    const th = st.ang * Math.PI / 180;
+    c.save(); c.translate(pv.x, pv.y); c.rotate(-th); c.fillStyle = '#d32f2f'; c.fillRect(0, -11, 52, 22); c.fillStyle = '#7f0000'; c.fillRect(44, -13, 10, 26); c.restore();
+    c.fillStyle = '#26221a'; c.beginPath(); c.arc(pv.x, pv.y, 9, 0, 7); c.fill();
+    // target flag at range
+    const tx = 90 + st.target * s;
+    c.strokeStyle = '#26221a'; c.beginPath(); c.moveTo(tx, groundY - 40); c.lineTo(tx, groundY); c.stroke();
+    c.fillStyle = '#c2410c'; c.fillRect(tx, groundY - 40, 22, 14);
+    if (typeof draw3DChar === 'function') draw3DChar(c, 'kabir', { x: 40, y: groundY, s: 62, rot: 0.35, mood: st.playing ? 'cheer' : 'idle', t });
+    // old shots
+    st.shots.forEach(sh => { c.strokeStyle = 'rgba(57,73,171,.45)'; c.setLineDash([4, 4]); c.beginPath(); sh.forEach((pt, i) => { const x = 90 + pt[0] * s, y = groundY - pt[1] * s; i ? c.lineTo(x, y) : c.moveTo(x, y); }); c.stroke(); c.setLineDash([]); });
+    // ball with height-aware shadow, bounce + roll after landing
+    if (st.ball) {
+      const b = st.ball;
+      c.strokeStyle = '#3949ab'; c.setLineDash([3, 4]); c.beginPath();
+      b.trail.forEach((pt, i) => { const x = 90 + pt[0] * s, y = groundY - pt[1] * s; i ? c.lineTo(x, y) : c.moveTo(x, y); });
+      c.stroke(); c.setLineDash([]);
+      const bx = 90 + b.x * s, by = groundY - b.y * s;
+      drawShadow(c, bx, groundY + 2, 13 * Math.max(0.35, 1 - b.y / 70));
+      c.fillStyle = '#ff9800'; c.beginPath(); c.arc(bx, by, 10, 0, 7); c.fill(); c.strokeStyle = '#7a4a00'; c.stroke();
+    }
+    if (st.flash > 0) { c.fillStyle = '#ffeb3b'; c.beginPath(); c.arc(pv.x + Math.cos(th) * 62, pv.y - Math.sin(th) * 62, 12 + st.flash, 0, 7); c.fill(); st.flash--; }
+    const p = pred();
+    setReadouts([['Range', fmt(p.R), 'm'], ['Max height', fmt(p.H), 'm'], ['Flight time', fmt(p.T), 's'], ['Launch height', fmt(st.h, 1), 'm']]);
+  }
+  function step() {
+    if (!st.playing) return;
+    const dt = (slowMode ? 0.5 : 1) / 60, b = st.ball; if (!b) return;
+    if (st.bounce > 0 || st.rollV !== 0) {
+      // bounce + roll phase (after first touchdown)
+      b.x += st.rollV * dt; st.rollV *= 0.985;
+      if (st.bounce > 0) { b.y = Math.abs(Math.sin(st.t * 9)) * st.bounce * 8; st.bounce *= 0.97; if (st.bounce < 0.05) { st.bounce = 0; b.y = 0; } }
+      st.t += dt;
+      if (Math.abs(st.rollV) < 0.2 && st.bounce === 0) { st.playing = false; setPaused(true); }
+      return;
+    }
+    b.vx = b.vx === undefined ? st.u * Math.cos(st.ang * Math.PI / 180) : b.vx;
+    b.vy = b.vy === undefined ? st.u * Math.sin(st.ang * Math.PI / 180) : b.vy;
+    b.vy -= st.g * dt; b.x += b.vx * dt; b.y += b.vy * dt; st.t += dt;
+    b.trail.push([b.x, Math.max(0, b.y)]);
+    if (b.y <= 0 && st.t > 0.05) {
+      b.y = 0; st.bounce = 1; st.rollV = b.vx * 0.45;
+      if (typeof Sound !== 'undefined') Sound.thud();
+      document.getElementById('btn-play').textContent = '▶ Fire again';
+      st.shots.push(b.trail.slice());
+      const land = b.x, hit = Math.abs(land - st.target) <= 1;
+      if (hit) win(sim, 'Bullseye in 3D! The ball landed ' + fmt(land) + ' m — right on the target.');
+      else { Game.miss(); setTip('It landed at ' + fmt(land) + ' m. The target is at ' + fmt(st.target) + ' m.', 'think'); }
+    }
+  }
+  function loop() { step(); draw(); if (current === sim) raf = requestAnimationFrame(loop); }
+  stepFn = () => { if (!st.ball) { setTip('Fire once first, then Step moves it one frame at a time.'); return; } const was = st.playing; st.playing = true; step(); st.playing = was; draw(); };
+  eraseFn = () => { st.shots = []; st.ball = null; st.playing = false; st.bounce = 0; st.rollV = 0; setPaused(true); document.getElementById('btn-play').textContent = '▶ Fire'; draw(); };
+  const ctl = document.getElementById('controls'); ctl.innerHTML = '';
+  ctl.appendChild(sliderRow('Launch angle', 5, 85, 1, st.ang, '°', v => { st.ang = v; }));
+  ctl.appendChild(sliderRow('Initial speed', 5, 40, 1, st.u, 'm/s', v => { st.u = v; }));
+  ctl.appendChild(sliderRow('Launch height', 0, 20, 0.5, st.h, 'm', v => { st.h = v; }));
+  ctl.appendChild(sliderRow('Gravity', 1.6, 25, 0.1, st.g, 'm/s²', v => { st.g = v; }));
+  ctl.appendChild(sliderRow('Target distance', 5, 90, 1, st.target, 'm', v => { st.target = v; }));
+  ctl.appendChild(el('p', 'note', 'This is the built-in 3D lab — it plays everywhere, no 38 MB download. The full Godot lab (godot-lab-web/) is used automatically when its files are present on the server.'));
+  document.getElementById('btn-play').onclick = () => {
+    if (st.playing) { st.playing = false; setPaused(true); document.getElementById('btn-play').textContent = '▶ Resume'; return; }
+    if (typeof Sound !== 'undefined') { Sound.boom(); Sound.whoosh(); }
+    st.ball = { x: 0, y: st.h, trail: [[0, st.h]] }; st.t = 0; st.playing = true; st.bounce = 0; st.rollV = 0; st.flash = 6; setPaused(false);
+    document.getElementById('btn-play').textContent = '⏸ Pause';
+  };
+  document.getElementById('btn-reset').onclick = () => { st.shots = []; st.ball = null; st.playing = false; st.bounce = 0; st.rollV = 0; setPaused(true); document.getElementById('btn-play').textContent = '▶ Fire'; document.getElementById('winbox').classList.remove('show'); };
+  document.getElementById('btn-challenge').onclick = () => { setTip('Challenge: land within 1.0 m of the flag at ' + fmt(st.target) + ' m.'); };
+  setTheory('<details open><summary>Theory — in one breath</summary><p>Same physics as the 2D lab: <code>T = (u·sinθ + √((u·sinθ)² + 2gh)) / g</code>, <code>R = u·cosθ · T</code>, <code>H = h + (u·sinθ)² / 2g</code>. 25 m/s, 45°, g = 9.8 → h = 0 m: R = 63.78 m, H = 15.94 m, T = 3.61 s; h = 10 m: R = 72.56 m, H = 25.94 m, T = 4.10 s. After landing the ball bounces and rolls — that is the Godot-style touch.</p></details>');
+  loop(); draw();
+}
+function buildGodotProjectile(sim) {
+  modeTiles(sim, mode => {
+    setTip(sim.tip);
+    const cv = document.getElementById('canvas'); if (cv) cv.style.display = '';
+    document.querySelectorAll('.transport, .readouts').forEach(e => { e.style.display = ''; });
+    // Probe for the compiled Godot export before embedding it. If the
+    // 38 MB binaries are not on the server (they cannot be committed
+    // through the text-only GitHub tool), do NOT show a dead iframe —
+    // play the built-in 3D lab instead.
+    const probe = (typeof fetch !== 'undefined') ? fetch('godot-lab-web/index.pck', { method: 'HEAD' }) : Promise.reject(new Error('no fetch'));
+    probe.then(res => {
+      if (!res || !res.ok) throw new Error('export missing (HTTP ' + (res && res.status) + ')');
+      const stage = document.querySelector('.stage');
+      if (stage && !document.getElementById('godot-frame')) {
+        const wrap = document.createElement('div'); wrap.id = 'godot-frame';
+        wrap.innerHTML =
+          '<iframe src="godot-lab-web/index.html" title="3D Projectile Lab powered by Godot" ' +
+          'style="width:100%;height:560px;border:2px solid #1565c0;border-radius:12px;background:#0b1526" allowfullscreen></iframe>' +
+          '<p style="margin:8px 2px;font-size:14px;color:var(--ink-soft)">3D lab powered by the Godot game engine (v4.7.2). ' +
+          'It needs WebGL and downloads about 38 MB the first time. ' +
+          '<a href="godot-lab-web/index.html" target="_blank" rel="noopener">Open in full screen</a> · ' +
+          'If it does not load on your device, use the 2D <a href="#/projectile">Projectile Motion</a> sim instead — same physics, same numbers.</p>';
+        stage.insertBefore(wrap, cv);
+        if (cv) cv.style.display = 'none';
+        document.querySelectorAll('.transport, .readouts').forEach(e => { e.style.display = 'none'; });
+      }
+      setTheory('<details open><summary>Theory — the same physics, in 3D</summary>' +
+        '<p>The Godot lab launches a real rigid body from (0, h, 0) with v = speed · (cos θ, sin θ) under the gravity you pick, ' +
+        'and it collides with the ground and the target — it bounces, rolls and stops, with dust on impact. ' +
+        'T = (u·sinθ + √((u·sinθ)² + 2gh)) / g, R = u·cosθ · T, H = h + (u·sinθ)² / 2g.</p>' +
+        '<p>Verified against the textbook numbers (headless Godot run): 25 m/s, 45°, g = 9.8 — ' +
+        'h = 0 m → measured R = 63.64 m, H = 15.80 m, T = 3.62 s (textbook 63.78 / 15.94 / 3.61); ' +
+        'h = 10 m → measured R = 72.48 m, H = 25.80 m, T = 4.12 s (textbook 72.56 / 25.94 / 4.10); ' +
+        'h = 20 m → measured R = 79.55 m (textbook 79.77). Within 1% — the tiny gap is the game engine stepping the physics 60 times a second.</p>' +
+        '<p>Project source: <code>godot-lab/</code> in the repo (Godot 4.7.2). The compiled web export is binary (.wasm/.pck), ' +
+        'so it is served from the site when present, not committed through the text-only GitHub tool — build it with the Godot editor if you want it locally.</p></details>');
+      document.getElementById('controls').innerHTML =
+        '<p style="font-size:14px">All controls live inside the 3D lab: Launch angle, Initial speed, Launch height (0–20 m), ' +
+        'Gravity (Earth / Moon / Mars / Jupiter), Target distance, Fire, sound toggle and follow-ball camera. ' +
+        'Kabir cheers when you hit the flag — +100 points.</p>';
+    }).catch(() => {
+      setTip('The Godot export is not on this server (its 38 MB binaries cannot be committed through GitHub’s text-only tool), so here is the built-in 3D lab instead — same physics, same numbers, and it always plays.');
+      buildGodotFallback(sim);
+    });
+  });
+}
+
+const SIM_BUILDERS = { projectile: buildProjectile, pendulum: buildPendulum, ohms: buildOhms, lens: buildLens, titration: buildTitration, quadratic: buildQuadratic, unitcircle: buildUnitCircle, 'godot-projectile': buildGodotProjectile, skatepark: buildSkatePark, balancing: buildBalancing, graphinglines: buildGraphingLines };
 GENERIC_SIMS.forEach(function (s) { SIM_BUILDERS[s.id] = buildGeneric; SIMS.push(s); });
 if (typeof globalThis !== 'undefined') globalThis.ArjunaGeneric = GENERIC_SIMS;
 if (typeof document !== 'undefined' && document.getElementById) {
@@ -1503,7 +2536,7 @@ const I18N = {
   hi: { hero_title: 'विज्ञान को खेलकर सीखें।', hero_lede: 'भौतिकी, रसायन और गणित — तोप चलाएँ, लोलक झुलाएँ, परिपथ बनाएँ। कक्षा ९–१२, JEE और MHT CET के लिए, NCERT की “करके सीखो” भावना से।', hero_cta: 'सीखना शुरू करें', daily_title: 'आज की चुनौती' }
 };
 const COVERAGE = {
-  built: 'Projectile, Pendulum, Ohm’s Law, Lens, pH & Titration, Quadratic, Unit Circle, Kinematics, Laws of Motion, Work & Energy, Gravitation, Thermodynamics (ideal gas), Waves, Electrostatics, Magnetism, Mirrors, Spring SHM, Rotational Motion, AC Circuits, Mole Concept, Bohr Atom, Periodic Trends, Equilibrium, Kinetics, Electrochemistry, Alkanes, Trig Graphs, Complex Numbers, Matrices, Probability, Sequences, Derivatives, Integrals, Vectors.',
+  built: 'Projectile, 3D Projectile Lab (Godot), Pendulum, Ohm’s Law, Lens, pH & Titration, Quadratic, Unit Circle, Kinematics, Laws of Motion, Work & Energy, Gravitation, Thermodynamics (ideal gas), Waves, Electrostatics, Magnetism, Mirrors, Spring SHM, Rotational Motion, AC Circuits, Mole Concept, Bohr Atom, Periodic Trends, Equilibrium, Kinetics, Electrochemistry, Alkanes, Trig Graphs, Complex Numbers, Matrices, Probability, Sequences, Derivatives, Integrals, Vectors.',
   planned: 'Thermodynamics 2nd law & Carnot cycle, Kinetic Theory of Gases, Damped & driven oscillations, EMI & AC generators, Semiconductors & logic gates, Atoms & Nuclei (radioactive decay), Coordination compounds, Haloalkanes & alcohols, Aldehydes / ketones / carboxylic acids, Amines, Biomolecules, Polymers, Permutations & Combinations, Binomial Theorem, Limits, Differential Equations, 3D Geometry, Coordinate Geometry, Statistics & probability distributions, Solutions, p-block & d-block elements, Surface Chemistry.'
 };
 function renderCoverage() {
@@ -1590,7 +2623,30 @@ if (typeof document !== 'undefined' && document.getElementById) {
     ch.setAttribute('aria-pressed', 'true'); renderLibrary(ch.dataset.filter, sb ? sb.value.trim().toLowerCase() : '');
   }));
   const stepBtn = document.getElementById('btn-step');
-  if (stepBtn) stepBtn.addEventListener('click', () => { if (typeof stepFn === 'function') stepFn(); else setTip('This sim updates live as you drag — use a slider or the Play button to move it.'); });
+  if (stepBtn) { setPaused(true); stepBtn.addEventListener('click', () => { if (!pausedState) return; if (typeof stepFn === 'function') stepFn(); else setTip('This sim updates live as you drag — use a slider or the Play button to move it.'); }); }
+  const rr = document.getElementById('btn-reset-round');
+  if (rr) rr.addEventListener('click', () => { const r = document.getElementById('btn-reset'); if (r) r.click(); });
+  const zo = document.getElementById('zoom-out'), zi = document.getElementById('zoom-in');
+  if (zo) zo.addEventListener('click', () => { zoomLevel = Math.max(0.8, zoomLevel - 0.25); applyZoom(); });
+  if (zi) zi.addEventListener('click', () => { zoomLevel = Math.min(1.5, zoomLevel + 0.25); applyZoom(); });
+  initToolbox();
+  renderSubjectRows();
+  renderFilterAccordions();
+  const sortSel = document.getElementById('sort-sel');
+  if (sortSel) sortSel.addEventListener('change', () => { FILTER.sort = sortSel.value; applyBrowseFilters(); });
+  const vt = document.getElementById('view-toggle');
+  if (vt) vt.addEventListener('click', () => { FILTER.view = FILTER.view === 'grid' ? 'list' : 'grid'; vt.textContent = FILTER.view === 'grid' ? '▦ Grid' : '☰ List'; applyBrowseFilters(); });
+  const cf = document.getElementById('clear-filters');
+  if (cf) cf.addEventListener('click', () => { FILTER.subjects = []; FILTER.grades = []; FILTER.release = 'all'; FILTER.q = ''; const sb = document.getElementById('search-browse'); if (sb) sb.value = ''; renderFilterAccordions(); applyBrowseFilters(); });
+  const sb2 = document.getElementById('search-browse');
+  if (sb2) sb2.addEventListener('input', () => { FILTER.q = sb2.value.trim().toLowerCase(); applyBrowseFilters(); });
+  const hs = document.getElementById('hdr-search');
+  if (hs) hs.addEventListener('input', () => { FILTER.q = hs.value.trim().toLowerCase(); renderLibrary('all', FILTER.q); });
+  const signin = document.getElementById('nav-signin');
+  if (signin) signin.addEventListener('click', e => { e.preventDefault(); const n = document.getElementById('signin-note'); if (n) { n.hidden = !n.hidden; } });
+  const fl = document.getElementById('foot-lang');
+  if (fl) fl.addEventListener('change', () => setLang(fl.value));
+  applyBrowseFilters();
   const eraseBtn = document.getElementById('btn-erase');
   if (eraseBtn) eraseBtn.addEventListener('click', () => { if (typeof eraseFn === 'function') eraseFn(); else setTip('Nothing to erase here yet — fire or play first, then Erase clears the old results.'); });
   const speedBtn = document.getElementById('btn-speed');

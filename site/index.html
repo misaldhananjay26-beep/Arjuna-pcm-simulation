@@ -31,13 +31,18 @@
     <svg class="logo-mark" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="46" fill="#c2410c"/><text x="50" y="66" text-anchor="middle" font-family="Georgia,serif" font-size="48" font-weight="bold" fill="#fbf5e6">A</text></svg>
     <div class="brand">Arjuna PCM Simulation<small>Arjuna Enterprises · Learn by Exploring</small></div>
     <nav class="topnav" id="scorebar" aria-label="Main navigation and your game score">
-      <a href="#/" id="nav-home">Home</a>
-      <a href="#/browse" id="nav-browse">Browse Sims</a>
+      <a href="#/browse" id="nav-sims">SIMULATIONS</a>
+      <a href="#teaching" id="nav-teaching">TEACHING</a>
+      <a href="#initiatives" id="nav-initiatives">INITIATIVES</a>
+      <a href="#donate" id="nav-donate">DONATE</a>
+      <input type="search" id="hdr-search" placeholder="Search sims…" aria-label="Search sims">
+      <a href="#/" id="nav-signin">Sign in</a>
       <a href="#/" id="nav-score" title="Points you have earned">★ <span id="score">0</span> pts</a>
       <a href="#/" id="nav-level" title="Your level">Level <span id="level">1</span></a>
       <a href="#/" id="nav-streak" title="Challenge streak">🔥 <span id="streak">0</span> streak</a>
     </nav>
   </div>
+  <p class="signin-note" id="signin-note" hidden>No account needed — everything is free, and your points and progress save on this device only. There is nothing to sign in to.</p>
 </header>
 
 <main class="wrap">
@@ -77,6 +82,7 @@
       <h1 data-i18n="hero_title">Play with simulations.</h1>
       <p class="lede" data-i18n="hero_lede">Physics, Chemistry and Maths you can touch — fire a cannon, swing a pendulum, wire a circuit. Built for Class 9–12, JEE and MHT CET, in the NCERT spirit of learning by doing.</p>
       <a class="play-cta explore-btn" href="#/browse" data-i18n="hero_cta">Explore Our Sims</a>
+      <p class="counters" id="counters">35 simulations · 3 languages · Class 9–12, JEE &amp; MHT CET · Free — no account, no paywall</p>
       <div class="lang-row" role="group" aria-label="Language">
         <button class="lang-btn" data-lang="en" aria-pressed="true">English</button>
         <button class="lang-btn" data-lang="mr" aria-pressed="false">मराठी</button>
@@ -86,6 +92,23 @@
         <span class="char-slot" id="char-slot-hero"></span>
         <p style="max-width:520px;margin:8px auto 0;font-size:15px"><b>Arjun, your lab partner:</b> <span id="hero-speech">Namaste! I’ll cheer when you hit the target, and nudge you when a slider is hiding the answer.</span></p>
         <p style="font-size:14px;margin:6px 0 0"><b>Your badges:</b> <span id="badges">None yet — win your first challenge!</span></p>
+      </div>
+      <div class="subject-tiles" id="subject-tiles" role="list" aria-label="Browse by subject">
+        <a class="subj-tile phys" href="#/browse" data-subj="physics" role="listitem">
+          <span class="tile-shot"><svg viewBox="0 0 300 120" aria-hidden="true"><rect width="300" height="120" fill="#7ec8f7"/><rect y="96" width="300" height="24" fill="#4caf50"/><circle cx="60" cy="60" r="16" fill="#c2410c"/><path d="M60 60 L120 30" stroke="#26221a" stroke-width="6"/><path d="M75 88 Q150 10 240 88" stroke="#3949ab" stroke-width="3" fill="none" stroke-dasharray="5 4"/><circle cx="240" cy="88" r="7" fill="#ff9800"/></svg></span>
+          <span class="tile-name">PHYSICS</span><span class="tile-count" data-count="physics"></span></a>
+        <a class="subj-tile math" href="#/browse" data-subj="maths" role="listitem">
+          <span class="tile-shot"><svg viewBox="0 0 300 120" aria-hidden="true"><rect width="300" height="120" fill="#fff8e1"/><path d="M60 100 L240 20" stroke="#26221a" stroke-width="4"/><circle cx="120" cy="80" r="7" fill="#7e57c2"/><circle cx="200" cy="40" r="7" fill="#c0ca33"/></svg></span>
+          <span class="tile-name">MATH &amp; STATISTICS</span><span class="tile-count" data-count="maths"></span></a>
+        <a class="subj-tile chem" href="#/browse" data-subj="chemistry" role="listitem">
+          <span class="tile-shot"><svg viewBox="0 0 300 120" aria-hidden="true"><rect width="300" height="120" fill="#fde7ef"/><path d="M120 30 h60 v30 l-18 40 h-24 l-18 -40 z" fill="#f48fb1" stroke="#26221a" stroke-width="2"/><rect x="140" y="8" width="20" height="26" fill="#bfe3ff" stroke="#26221a"/></svg></span>
+          <span class="tile-name">CHEMISTRY</span><span class="tile-count" data-count="chemistry"></span></a>
+        <a class="subj-tile space" href="#/browse" data-subj="space" role="listitem">
+          <span class="tile-shot"><svg viewBox="0 0 300 120" aria-hidden="true"><rect width="300" height="120" fill="#0b1026"/><circle cx="150" cy="60" r="34" fill="#7ec8f7"/><circle cx="132" cy="50" r="10" fill="#4caf50"/><circle cx="210" cy="40" r="6" fill="#ffd54f"/><circle cx="230" cy="80" r="4" fill="#fff"/></svg></span>
+          <span class="tile-name">EARTH &amp; SPACE</span><span class="tile-count" data-count="space"></span></a>
+        <a class="subj-tile bio" href="#/browse" data-subj="biology" role="listitem">
+          <span class="tile-shot"><svg viewBox="0 0 300 120" aria-hidden="true"><rect width="300" height="120" fill="#ede7f6"/><path d="M150 100 L150 60 M150 80 L120 55 M150 80 L180 55 M150 60 L130 35 M150 60 L170 35" stroke="#2e7d32" stroke-width="4" fill="none"/><circle cx="150" cy="30" r="12" fill="#7e57c2"/></svg></span>
+          <span class="tile-name">BIOLOGY</span><span class="tile-count">planned — not built yet</span></a>
       </div>
       <div class="daily" id="daily-box"><b>🎯 <span data-i18n="daily_title">Today’s challenge</span></b><p id="daily-text" style="margin:6px 0 0"></p></div>
 
@@ -111,6 +134,7 @@
     </div>
 
     <div class="grid" id="library"></div>
+    <div id="subject-rows"></div>
 
     <div class="section" id="paths">
       <h2>Choose your class path</h2>
@@ -157,6 +181,28 @@
   </section>
 
   <!-- ================= COVERAGE ================= -->
+  <section class="section" id="teaching">
+    <h2>Teaching Resources</h2>
+    <p class="sub">Activities, demos and revision tools for the classroom — free, no account, mapped to NCERT / CBSE and NEP 2020.</p>
+    <div class="tools-grid">
+      <div class="tool-card"><h3>🎓 Teacher Demo Mode</h3><p>Project the sim big, hide the score bar, and ask the class to predict before every fire. One button, in the Tools section above.</p></div>
+      <div class="tool-card"><h3>📋 Formula Sheets</h3><p>Every sim carries its governing equation — and the Formula Sheets collect them by chapter for board and entrance revision.</p></div>
+      <div class="tool-card"><h3>🗂️ Revision Cards</h3><p>One fact per card. Flip, recall, move on — the way revision actually sticks.</p></div>
+    </div>
+  </section>
+  <section class="section" id="initiatives">
+    <h2>Our Initiatives</h2>
+    <p class="sub">Built for India’s classrooms — rural and urban, patchy internet and low-cost phones included.</p>
+    <div class="tools-grid">
+      <div class="tool-card"><h3>📶 Low-Bandwidth First</h3><p>The whole playground is a few hundred kilobytes (except the optional 38 MB Godot lab). It works offline once loaded, and runs on low-cost phones.</p></div>
+      <div class="tool-card"><h3>🌐 Three Languages</h3><p>Home page, guides and tips in English, मराठी and हिन्दी — switch any time from the top of the page.</p></div>
+      <div class="tool-card"><h3>🎯 Learn by Doing</h3><p>NEP 2020, competency-based: no instructions first, drag things, watch the numbers follow. Every sim is a game you can win.</p></div>
+    </div>
+  </section>
+  <section class="section" id="donate">
+    <h2>Free — No Donation Needed</h2>
+    <p class="sub">Arjuna PCM Simulation is free for every student, funded by Arjuna Enterprises. There is no paywall, no account and no payment collected here. If you want to help, share it with a classmate.</p>
+  </section>
   <section id="coverage" class="coverage card">
     <h2>Coverage — Class 9–12 + JEE / MHT CET</h2>
     <p class="muted">Every sim below is real and playable. Topics we have not built yet are listed as planned — never as fake links.</p>
@@ -171,7 +217,9 @@
     </div>
     <div class="browse-layout">
       <aside class="browse-side">
-        <h3>Subjects</h3>
+        <h3>Filter Simulations</h3>
+        <div id="filter-acc"></div>
+        <h3 style="margin-top:18px">Subjects</h3>
         <ul class="subj-list" id="subj-list"></ul>
         <h3 style="margin-top:18px">Class paths</h3>
         <ul class="subj-list" id="browse-paths"></ul>
@@ -185,15 +233,26 @@
           <button class="chip chem" data-filter="chemistry" aria-pressed="false">Chemistry</button>
           <button class="chip math" data-filter="maths" aria-pressed="false">Maths</button>
         </div>
+        <div class="filter-bar">
+          <span id="results-count" role="status"></span>
+          <button class="ghost-btn" id="view-toggle" aria-label="Toggle grid or list view">▦ Grid</button>
+          <label class="sort-label">Sort by <select id="sort-sel" aria-label="Sort simulations"><option value="newest">Newest</option><option value="az">A–Z</option><option value="za">Z–A</option></select></label>
+          <button class="ghost-btn" id="clear-filters">Clear Filters</button>
+        </div>
         <div class="grid" id="browse-grid"></div>
         <p class="note" id="browse-count"></p>
+        <div class="browse-bottom">
+          <div class="tool-card"><h3>SIMULATION LIBRARY</h3><p>Every sim is free, works offline once loaded, and needs no account.</p></div>
+          <div class="tool-card"><h3>OFFLINE ACCESS</h3><p>The shell caches on your device — reopen the site on a patchy connection and the playground is still there.</p></div>
+          <div class="tool-card"><h3>GET THE APP</h3><p>There is no separate app to install: this site <em>is</em> the app. Add it to your home screen from your browser’s menu.</p></div>
+        </div>
       </div>
     </div>
   </section>
 
   <!-- ================= SIM: PICTURE-TILE HOME ================= -->
   <section id="view-sim" hidden>
-    <div id="sim-home">
+    <div id="sim-home" class="phet-home">
       <a class="back" href="#/browse">← Back to Browse</a>
       <div class="sim-home-head">
         <h1 id="sim-home-title"></h1>
@@ -223,6 +282,10 @@
       </div>
       <div class="sim-layout">
         <div class="stage">
+          <div class="stage-tools">
+            <span class="zoom" role="group" aria-label="Zoom"><button id="zoom-out" aria-label="Zoom out">−</button><span id="zoom-level">100%</span><button id="zoom-in" aria-label="Zoom in">+</button></span>
+            <button id="btn-reset-round" class="reset-round" aria-label="Reset this screen" title="Reset this screen">↺</button>
+          </div>
           <div class="ruler-strip" id="ruler-strip" hidden>0&nbsp;&nbsp;·&nbsp;&nbsp;10&nbsp;&nbsp;·&nbsp;&nbsp;20&nbsp;&nbsp;·&nbsp;&nbsp;30&nbsp;&nbsp;·&nbsp;&nbsp;40&nbsp;&nbsp;·&nbsp;&nbsp;50&nbsp;&nbsp;·&nbsp;&nbsp;60&nbsp;&nbsp;·&nbsp;&nbsp;70&nbsp;&nbsp;·&nbsp;&nbsp;80&nbsp;&nbsp;·&nbsp;&nbsp;90 m</div>
           <canvas id="canvas" width="720" height="420"></canvas>
           <div class="transport">
@@ -231,6 +294,7 @@
             <button class="ghost-btn" id="btn-erase">🧽 Erase</button>
             <button class="ghost-btn" id="btn-reset">↺ Reset</button>
             <button class="ghost-btn" id="btn-challenge">🎯 Challenge</button>
+            <span class="speed-radios" role="radiogroup" aria-label="Playback speed"><label><input type="radio" name="speed" checked> Normal</label><label><input type="radio" name="speed" id="speed-slow"> Slow</label></span>
             <button class="ghost-btn" id="btn-speed" aria-pressed="false">Normal speed</button>
             <button class="ghost-btn" id="btn-sound" aria-pressed="true">🔊 Sound on</button>
             <input id="sound-vol" class="vol" type="range" min="0" max="100" value="80" aria-label="Sound volume">
@@ -262,14 +326,26 @@
     </div>
   </section>
 
-  <footer>
-    <p class="credit"><b>Made by Dhananjay Misal</b> · Arjuna PCM Simulation · Arjuna Enterprises · Learn by Exploring</p>
+  <footer class="site-footer">
+    <div class="foot-grid">
+      <div class="foot-col foot-brand">
+        <p class="foot-logo">Arjuna</p>
+        <p>Interactive simulations for science and maths — play first, learn by exploring. Built for Class 9–12, JEE and MHT CET.</p>
+        <p class="credit"><b>Made by Dhananjay Misal</b> · Arjuna Enterprises</p>
+      </div>
+      <div class="foot-col"><h4>About</h4><a href="#/">Home</a><a href="#/browse">Simulations</a><a href="#teaching">Teaching</a><a href="#initiatives">Initiatives</a></div>
+      <div class="foot-col"><h4>Sim Access</h4><a href="#/browse">Browse Sims</a><a href="#coverage">Coverage — what is built</a><a href="#donate">Free — no paywall</a></div>
+      <div class="foot-col"><h4>Support</h4><a href="#donate">Donate — not needed, it is free</a><a href="#teaching">For Teachers</a><a href="#initiatives">Low-Bandwidth &amp; Offline</a></div>
+      <div class="foot-col"><h4>Resources</h4><a href="#paths">Class Paths (NCERT)</a><a href="#/">Formula Sheets</a><a href="#/">Revision Cards</a>
+        <label class="foot-lang">Language <select id="foot-lang" aria-label="Language"><option value="en">English</option><option value="mr">मराठी</option><option value="hi">हिन्दी</option></select></label>
+      </div>
+    </div>
     <div class="socials">
       <a href="https://www.instagram.com/misaldhananjay_?rpxt=MTdpcDQ0dDFxZWFqeg==" target="_blank" rel="noopener">Instagram</a>
       <a href="https://www.linkedin.com/in/dhananjay-misal-74a926307?utm_source=share_via&utm_content=profile&utm_medium=member_android" target="_blank" rel="noopener">LinkedIn</a>
       <a href="https://x.com/misal53881" target="_blank" rel="noopener">X / Twitter</a>
     </div>
-    <p style="margin-top:10px">For Class 9–12, JEE and MHT CET. Lightweight by design — runs on low-cost phones, no account needed, progress saved on your device. Physics and maths are checked against known answers; assumptions are stated inside each sim.</p>
+    <p style="margin-top:10px">For Class 9–12, JEE and MHT CET. Lightweight by design — runs on low-cost phones, no account needed, progress saved on your device. Physics and maths are checked against known answers; assumptions are stated inside each sim. Design inspired by PhET’s play-first principles; all code, art and characters are original Arjuna Enterprises work.</p>
   </footer>
 </main>
 <script src="app.js"></script>
