@@ -41,6 +41,62 @@ nothing is needed from a server — there is no backend).
 - Every sim has a challenge checked against the actual simulation result
   (+50 points, streak, badge, Arjun cheers, confetti).
 
+## v3 — PhET structure, end to end (reverse-engineered, not copied)
+
+- **Landing page:** illustrated banner (original SVG scene: Arjun, cannon, pendulum,
+  atom), big “Play with simulations.” heading, one navy “Explore Our Sims” button,
+  then the searchable library. Clean first page kept, footer still says
+  “Made by Dhananjay Misal” with his exact Instagram / LinkedIn / X links.
+- **Browse page (`#/browse`):** subject list with sim counts, class-path links,
+  its own search + subject filters, cards with title, description, class level, Play.
+- **Every sim opens on a picture-tile home** (Intro / Vectors / Energy / Lab …),
+  each tile illustrated with the sim's own scene — no instructions first, tap a tile
+  and you are straight into play. A dark bottom bar (Home · sim name · mode tabs ·
+  Arjun) lets you switch modes mid-sim.
+- **Play scenes:** toy-like scenes, draggable objects, chunky transport (red Fire /
+  Play, blue Step, yellow Erase, orange Reset, Slow/Normal toggle), cream control
+  panel on the side, live linked vectors/graphs/numbers, old arcs persist, and a
+  Toolbox (Ruler strip, Stopwatch, Grid) above the canvas.
+- All 7 sims, gamification, NCERT paths, formulas, revision cards, teacher demo,
+  EN/MR/HI, daily challenge and offline service worker are unchanged from v2.
+
+## v4 — animated characters, richer scenes, buttery controls
+
+- **Four animated characters, not one static face:** Arjun (teal lab coat,
+  goggles, flask), Priya (purple apron, test tube), Kabir (orange helmet,
+  cannon), Meera (yellow outfit, protractor + compass). Each guides the sims
+  they love, appears in the sim's tip box, blinks, bobs, waves, thinks (head
+  tilt), points at the important slider, and jumps for joy when you win. All
+  original flat-vector SVG animated with CSS keyframes +
+  `requestAnimationFrame` — the same technique PhET uses. Blender is not
+  installed here and heavy 3D would be slow on low-cost phones.
+- **Character art reference:** the four guides were designed in Canva as
+  original flat-vector art
+  ([Canva design](https://www.canva.com/M/MAHcWUaNil0)) — the animated SVG
+  characters are hand-built versions of those same designs (the Canva image
+  itself is static, so all blinking / waving / cheering happens in code). A
+  lightweight copy of the group portrait (1200 px, ~86 KB JPEG, downscaled
+  from the 2.1 MB original) is shown in the “Meet your lab crew” section,
+  embedded directly in the page as a data URI — the GitHub snapshot push only
+  accepts UTF-8 text files, so a separate binary image file cannot be pushed
+  that way. The optimized file is kept at `characters/crew.jpg` as the source
+  of the embedded image; the full-size source PNG is not shipped.
+- **Richer scenes:** drifting clouds, a sun with slow rays, ground shadows
+  that shrink as objects climb, a fading pumpkin trail and an impact dust
+  burst, a wooden pendulum stand, a glowing bulb with sparks at high current,
+  a flickering candle flame, rising bubbles in the pH beaker, and ghost points
+  trailing the unit-circle point. Particle confetti bursts on every win.
+- **Buttery controls:** every slider now glides with ease-out easing and has
+  ◀ ▶ step buttons (one tap = exactly one step, smoothly); buttons have press
+  feedback; dragging the cannon barrel or the circle point snaps to the
+  nearest 5° on release; slow-motion (½×) and single-frame Step are in every
+  sim's transport bar; scenes run at 60fps via `requestAnimationFrame`.
+- All 7 sims keep exact physics, the PhET structure (hero, Browse,
+  picture-tile sim homes), gamification, NCERT paths, formulas, revision
+  cards, teacher demo, EN/MR/HI, daily challenge and offline service worker
+  (cache bumped to `arjuna-v4`). Clean first page and the
+  “Made by Dhananjay Misal” footer with his exact social links are unchanged.
+
 ## Physics checks (run `node tests.js`)
 
 - Projectile u=25 m/s, 45°, g=9.8 → R=63.78 m, H=15.94 m, T=3.61 s

@@ -59,33 +59,154 @@ const Game = {
   }
 };
 
+/* ---------- v4: animated characters — original flat-vector SVG, no 3D, no Canva ----------
+   Four different friends, each with own colours, outfit, prop and personality.
+   They blink, bob, wave, think, point and cheer — animated with CSS keyframes
+   (see styles.css) driven by requestAnimationFrame scenes. Blender is not
+   installed here and heavy 3D would be slow on low-cost phones; Canva makes
+   static posters, not live characters. SVG/Canvas is what PhET itself uses. */
+const CHARACTERS = {
+  arjun: { name: 'Arjun', role: 'Lead guide · teal lab coat, goggles & flask', colour: '#159a8d', guides: ['lens'],
+    hello: 'Namaste! Teal coat, goggles on — I’ll cheer when you hit the target, and nudge you when a slider is hiding the answer.',
+    cheer: 'YES! You did it! I knew you would.',
+    think: 'Hmm — look closely. What happens if you change just ONE thing?' },
+  priya: { name: 'Priya', role: 'Chemistry · purple apron & test tube', colour: '#5b21b6', guides: ['titration'],
+    hello: 'Hi, I’m Priya! I mix, drip and measure — the test tube never lies.',
+    cheer: 'Perfect reaction! That colour change was exactly on time.',
+    think: 'Slow down near the jump — one drop can change everything.' },
+  kabir: { name: 'Kabir', role: 'Physics · orange helmet & cannon', colour: '#f97316', guides: ['projectile', 'pendulum', 'ohms'],
+    hello: 'Kabir here — helmet on, cannon loaded. Let’s make things move!',
+    cheer: 'BOOM! Right on target! That was a beautiful shot.',
+    think: 'So close! Try a little more speed — or a little less angle.' },
+  meera: { name: 'Meera', role: 'Maths · yellow outfit, protractor & compass', colour: '#eab308', guides: ['quadratic', 'unitcircle'],
+    hello: 'I’m Meera. Every curve has a pattern — let’s find it together.',
+    cheer: 'Elegant! You found the pattern — that’s real maths.',
+    think: 'Look at the numbers, not just the picture. What stays the same?' }
+};
+function characterSVG(id, mood) {
+  const ch = CHARACTERS[id] || CHARACTERS.arjun, m = mood || 'idle';
+  const face = (skin) => '<circle cx="50" cy="42" r="24" fill="' + skin + '"/>' +
+    '<g class="ch-eyes"><circle cx="41" cy="42" r="2.6" fill="#26221a"/><circle cx="59" cy="42" r="2.6" fill="#26221a"/></g>' +
+    '<path d="M42 54 Q50 60 58 54" stroke="#5b2d18" stroke-width="2.6" fill="none" stroke-linecap="round"/>' +
+    '<circle cx="31" cy="51" r="3.4" fill="#e08a6a" opacity=".55"/><circle cx="69" cy="51" r="3.4" fill="#e08a6a" opacity=".55"/>';
+  const arm = (sleeve, extra) => '<g class="ch-arm"><path d="M72 80 L87 58" stroke="' + sleeve + '" stroke-width="10" stroke-linecap="round"/><circle cx="88" cy="55" r="5.5" fill="#c98a5e"/>' + (extra || '') + '</g>';
+  let inner = '';
+  if (id === 'priya') {
+    /* Canva look: lavender shirt, purple apron with tie + pocket, blue glove
+       holding a test tube of green liquid, dark ponytail, bindi. */
+    inner = '<g class="ch-bob">' + arm('#c4b5fd') +
+      '<path d="M24 46 Q22 12 50 12 Q78 12 76 46 L76 70 L68 70 L68 46 Q68 30 50 28 Q32 30 32 46 Z" fill="#1f1a17"/>' +
+      '<path d="M72 28 Q86 42 80 62" stroke="#1f1a17" stroke-width="9" fill="none" stroke-linecap="round"/>' +
+      '<path d="M28 100 L28 80 Q50 66 72 80 L72 100 Z" fill="#c4b5fd" stroke="#26221a" stroke-width="2"/>' +
+      '<path d="M38 74 L62 74 L64 100 L36 100 Z" fill="#5b21b6"/>' +
+      '<path d="M44 82 L50 78 L56 82 L50 86 Z" fill="#3b0764"/>' +
+      '<rect x="52" y="88" width="10" height="8" fill="none" stroke="#c4b5fd" stroke-width="1.4"/>' +
+      '<g class="ch-head">' + face('#e0ac69') + '<circle cx="50" cy="31" r="2.2" fill="#c2410c"/></g>' +
+      '<rect x="18" y="46" width="9" height="24" rx="3.5" fill="rgba(255,255,255,.85)" stroke="#26221a" stroke-width="1.6"/>' +
+      '<rect x="19.5" y="60" width="6" height="8" rx="2" fill="#a3e635"/>' +
+      '<circle cx="22" cy="72" r="5" fill="#2563eb"/></g>';
+  } else if (id === 'kabir') {
+    /* Canva look: orange hard hat, orange vest over a cream shirt, brown
+       cargo trousers, holding a silver cannon barrel. */
+    inner = '<g class="ch-bob">' + arm('#fff7ed') +
+      '<path d="M28 100 L28 80 Q50 66 72 80 L72 100 Z" fill="#fff7ed" stroke="#26221a" stroke-width="2"/>' +
+      '<path d="M30 78 L43 72 L43 100 L30 100 Z" fill="#f97316"/>' +
+      '<path d="M70 78 L57 72 L57 100 L70 100 Z" fill="#f97316"/>' +
+      '<rect x="33" y="84" width="7" height="6" fill="none" stroke="#c2410c" stroke-width="1.4"/>' +
+      '<rect x="60" y="84" width="7" height="6" fill="none" stroke="#c2410c" stroke-width="1.4"/>' +
+      '<g transform="rotate(-28 30 76)"><rect x="12" y="70" width="36" height="12" rx="6" fill="#9ca3af" stroke="#26221a" stroke-width="1.6"/><circle cx="48" cy="76" r="5.5" fill="#26221a"/><circle cx="48" cy="76" r="2.4" fill="#4b5563"/></g>' +
+      '<g class="ch-head">' + face('#b07a4a') +
+      '<path d="M26 42 Q26 14 50 14 Q74 14 74 42 L74 45 L26 45 Z" fill="#f97316"/>' +
+      '<path d="M24 44 L76 44" stroke="#c2410c" stroke-width="4"/>' +
+      '<path d="M45 30 L50 24 L55 30" stroke="#ffd54f" stroke-width="2.4" fill="none"/>' +
+      '<path d="M44 52 Q50 55 56 52" stroke="#26221a" stroke-width="2" fill="none"/></g></g>';
+  } else if (id === 'meera') {
+    /* Canva look: yellow shirt + jumpsuit with a black belt, shoulder-length
+       dark hair, teal protractor in one hand, drawing compass in the other. */
+    inner = '<g class="ch-bob">' + arm('#facc15', '<path d="M88 55 L94 40 M88 55 L82 40" stroke="#64748b" stroke-width="2.4" stroke-linecap="round"/><circle cx="88" cy="40" r="3" fill="#26221a"/>') +
+      '<path d="M24 48 Q22 12 50 12 Q78 12 76 48 L76 62 L66 62 L66 46 Q66 30 50 28 Q34 30 34 46 L34 62 L24 62 Z" fill="#3f2d20"/>' +
+      '<path d="M28 100 L28 80 Q50 66 72 80 L72 100 Z" fill="#facc15" stroke="#26221a" stroke-width="2"/>' +
+      '<rect x="28" y="88" width="44" height="5" fill="#26221a"/>' +
+      '<rect x="46" y="87" width="8" height="7" fill="none" stroke="#facc15" stroke-width="1.6"/>' +
+      '<g class="ch-head">' + face('#e0ac69') + '</g>' +
+      '<path d="M14 76 A12 12 0 0 1 38 76 Z" fill="#5eead4" stroke="#0f766e" stroke-width="1.6"/>' +
+      '<path d="M26 76 L26 68 M20 73 L22 67 M32 73 L30 67" stroke="#0f766e" stroke-width="1.2"/></g>';
+  } else {
+    /* arjun — Canva look: teal lab coat, goggles worn on the face,
+       flask of green liquid in hand, short dark hair. */
+    inner = '<g class="ch-bob">' + arm('#159a8d') +
+      '<path d="M28 100 L28 80 Q50 66 72 80 L72 100 Z" fill="#159a8d" stroke="#26221a" stroke-width="2"/>' +
+      '<path d="M44 72 L56 72 L54 100 L46 100 Z" fill="#fffdf4"/>' +
+      '<path d="M47 74 L50 82 L53 74 Z" fill="#0f766e"/>' +
+      '<circle cx="50" cy="90" r="1.8" fill="#0f766e"/><circle cx="50" cy="96" r="1.8" fill="#0f766e"/>' +
+      '<path d="M18 60 h12 v6 l-4 12 h-4 l-4 -12 z" fill="#a7f3d0" stroke="#26221a" stroke-width="1.6"/>' +
+      '<path d="M20 70 l-1.5 4 h9 l-1.5 -4 z" fill="#4ade80"/>' +
+      '<circle cx="24" cy="72" r="1.4" fill="#0f766e"/><circle cx="27" cy="75" r="1" fill="#0f766e"/>' +
+      '<g class="ch-head">' + face('#c98a5e') +
+      '<path d="M26 40 Q26 16 50 16 Q74 16 74 40 Q70 26 50 24 Q30 26 26 40 Z" fill="#1f1a17"/>' +
+      '<rect x="33" y="34" width="15" height="13" rx="5" fill="rgba(191,227,255,.55)" stroke="#26221a" stroke-width="2"/>' +
+      '<rect x="52" y="34" width="15" height="13" rx="5" fill="rgba(191,227,255,.55)" stroke="#26221a" stroke-width="2"/>' +
+      '<path d="M48 40 L52 40 M33 40 L28 41 M67 40 L72 41" stroke="#26221a" stroke-width="2"/></g></g>';
+  }
+  return '<svg class="char-svg mood-' + m + '" viewBox="0 0 100 100" role="img" aria-label="' + ch.name + ', ' + ch.role + '">' + inner + '</svg>';
+}
+let currentGuide = 'arjun';
+function setGuide(id, mood, text) {
+  currentGuide = id;
+  ['char-slot-play', 'char-slot-home'].forEach(slotId => {
+    const slot = document.getElementById(slotId);
+    if (slot) slot.innerHTML = characterSVG(id, mood);
+  });
+  if (text != null) {
+    const tip = document.getElementById('arjun-tip');
+    if (tip) tip.textContent = text;
+  }
+}
+function renderCrew() {
+  const g = document.getElementById('crew-grid'); if (!g) return; g.innerHTML = '';
+  Object.keys(CHARACTERS).forEach(id => {
+    const ch = CHARACTERS[id];
+    const d = el('div', 'crew-card');
+    d.innerHTML = '<div class="char-slot">' + characterSVG(id, 'idle') + '</div>' +
+      '<h3>' + ch.name + '</h3><div class="role">' + ch.role + '</div>' +
+      '<p>“' + ch.hello + '”</p>' +
+      '<a href="#/' + ch.guides[0] + '">Meet ' + ch.name + ' in a sim →</a>';
+    g.appendChild(d);
+  });
+}
+if (typeof globalThis !== 'undefined') globalThis.ArjunaChars = { CHARACTERS, characterSVG, setGuide, renderCrew };
+
+/* ---------- v3 shared play controls ---------- */
+let pendingMode = null, currentMode = null, slowMode = false, stepFn = null, eraseFn = null;
+let swStart = null, swTimer = null;
+
 /* ---------- sim catalogue ---------- */
 const SIMS = [
-  { id:'projectile', title:'Projectile Motion', subject:'physics', grade:'Class 11 · JEE',
+  { id:'projectile', title:'Projectile Motion', subject:'physics', grade:'Class 11 · JEE', guide:'kabir',
     blurb:'Blast a pumpkin out of a cannon and hit the target. Change the angle and speed — the arc, the vectors and the numbers all follow.',
     challenge:'Hit the target exactly: land within 1.0 m of the flag.', tip:'Drag the cannon barrel to aim. Fire once, watch the old arc stay — then change just ONE thing and fire again.',
     modes:[{k:'intro',label:'Intro',desc:'Just you, the cannon and the target.'},{k:'vectors',label:'Vectors',desc:'Velocity and gravity arrows on the pumpkin.'},{k:'drag',label:'Drag',desc:'Air resistance slows the pumpkin down.'}] },
-  { id:'pendulum', title:'Pendulum Lab', subject:'physics', grade:'Class 11',
+  { id:'pendulum', title:'Pendulum Lab', subject:'physics', grade:'Class 11', guide:'kabir',
     blurb:'Drag the bob, let go, and watch it swing. Length, gravity and friction decide the period — and the energy bars trade places.',
     challenge:'Make the period exactly 2.0 s (within 0.05 s) by choosing the right length.', tip:'Drag the blue bob sideways and let go. Longer string = slower swing. Try the Energy mode to see KE and PE swap.',
     modes:[{k:'intro',label:'Intro',desc:'Swing and time it.'},{k:'energy',label:'Energy',desc:'Live KE / PE / thermal bars.'},{k:'lab',label:'Lab',desc:'Ruler, stopwatch and period trace.'}] },
-  { id:'ohms', title:'Ohm’s Law Circuit', subject:'physics', grade:'Class 10 · JEE',
+  { id:'ohms', title:'Ohm’s Law Circuit', subject:'physics', grade:'Class 10 · JEE', guide:'kabir',
     blurb:'Wire a battery, a resistor and a bulb. Turn the voltage up and watch the electrons run faster and the bulb glow brighter.',
     challenge:'Get exactly 2.0 A through the circuit.', tip:'Drag the battery to change voltage, drag the resistor to change resistance. The dots ARE the current — faster dots, bigger current.',
     modes:[{k:'intro',label:'Intro',desc:'Build the circuit.'},{k:'lab',label:'Lab',desc:'Ammeter, voltmeter and power readout.'}] },
-  { id:'lens', title:'Lens & Ray Diagrams', subject:'physics', grade:'Class 10 · 12',
+  { id:'lens', title:'Lens & Ray Diagrams', subject:'physics', grade:'Class 10 · 12', guide:'arjun',
     blurb:'Drag the candle in front of a lens and watch its image form, flip and grow. The rays draw themselves.',
     challenge:'Make a real image exactly twice as tall as the object (|m| = 2).', tip:'Drag the candle left and right. When the image goes virtual, it jumps to your side of the lens — upright!',
     modes:[{k:'intro',label:'Intro',desc:'One lens, one candle.'},{k:'lab',label:'Lab',desc:'Ruler, focal points and the lens formula.'}] },
-  { id:'titration', title:'pH Explorer & Titration', subject:'chemistry', grade:'Class 11 · JEE',
+  { id:'titration', title:'pH Explorer & Titration', subject:'chemistry', grade:'Class 11 · JEE', guide:'priya',
     blurb:'Drip base into acid and watch the pH meter climb — slowly, then all at once at the equivalence point. Find it.',
     challenge:'Stop at the equivalence point: 20.0 mL of base, pH 7.', tip:'Add base 1 mL at a time near the jump. The curve is flat, flat, flat — then it leaps.',
     modes:[{k:'intro',label:'Intro',desc:'Explore pH with the slider.'},{k:'lab',label:'Titration Lab',desc:'Burette, flask and the pH curve.'}] },
-  { id:'quadratic', title:'Quadratic Explorer', subject:'maths', grade:'Class 10 · 11',
+  { id:'quadratic', title:'Quadratic Explorer', subject:'maths', grade:'Class 10 · 11', guide:'meera',
     blurb:'Bend a parabola with your fingers on the sliders. Roots, vertex and discriminant move with it — no algebra first, play first.',
     challenge:'Make both roots exactly −2 and 3.', tip:'Drag a — the parabola flips. Drag c — it slides up and down. Watch the roots appear and vanish.',
     modes:[{k:'intro',label:'Intro',desc:'Play with the curve.'},{k:'lab',label:'Lab',desc:'Roots, vertex and discriminant.'}] },
-  { id:'unitcircle', title:'Unit Circle', subject:'maths', grade:'Class 11',
+  { id:'unitcircle', title:'Unit Circle', subject:'maths', grade:'Class 11', guide:'meera',
     blurb:'Drag the point around the circle and watch sin, cos and tan grow and shrink — the waves draw themselves as you go.',
     challenge:'Find an angle where sin θ = cos θ (within 0.01).', tip:'Drag the point on the circle. At 45° the two bars are exactly the same height. Why?',
     modes:[{k:'intro',label:'Intro',desc:'Drag the point.'},{k:'lab',label:'Lab',desc:'Sine and cosine waves.'}] }
@@ -98,15 +219,29 @@ const canvas = () => document.getElementById('canvas');
 const ctxOf = () => canvas().getContext('2d');
 function el(tag, cls, html) { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; }
 function fmt(n, d) { return Number(n).toFixed(d === undefined ? 2 : d); }
+/* v4: one shared clock for all scene animation (clouds drift, flames flicker,
+   bubbles rise, shadows breathe) — smooth 60fps via requestAnimationFrame. */
+function nowSec() { return (typeof performance !== 'undefined' && performance.now ? performance.now() : Date.now()) / 1000; }
+function drawClouds(c, t, W) {
+  c.fillStyle = 'rgba(255,255,255,.9)';
+  for (let i = 0; i < 3; i++) {
+    const x = ((120 + i * 260 + t * (6 + i * 3)) % (W + 160)) - 80, y = 42 + i * 26;
+    c.beginPath(); c.arc(x, y, 16, 0, 7); c.arc(x + 18, y - 6, 13, 0, 7); c.arc(x + 36, y, 15, 0, 7); c.fill();
+  }
+}
+function drawShadow(c, x, groundY, w) {
+  c.fillStyle = 'rgba(38,34,26,.18)';
+  c.beginPath(); c.ellipse(x, groundY, Math.max(4, w), 4.5, 0, 0, 7); c.fill();
+}
 function confetti(c, x, y) {
   const parts = [];
-  for (let i = 0; i < 70; i++) parts.push({ x, y, vx: (Math.random()-.5)*7, vy: -Math.random()*7-2, col: ['#c2410c','#3949ab','#0f766e','#b45309','#2e7d32'][i%5], r: 3+Math.random()*4, life: 60+Math.random()*30 });
+  for (let i = 0; i < 110; i++) parts.push({ x, y, vx: (Math.random()-.5)*8, vy: -Math.random()*8-2, col: ['#c2410c','#3949ab','#0f766e','#b45309','#2e7d32','#f97316'][i%6], r: 3+Math.random()*4, life: 70+Math.random()*40, sq: i % 3 === 0 });
   let frame = 0;
   (function tick() {
     if (frame++ > 95) return;
     parts.forEach(p => { p.x += p.vx; p.y += p.vy; p.vy += .25; p.life--; });
     c.save();
-    parts.forEach(p => { if (p.life > 0) { c.fillStyle = p.col; c.beginPath(); c.arc(p.x, p.y, p.r, 0, 7); c.fill(); } });
+    parts.forEach(p => { if (p.life > 0) { c.fillStyle = p.col; if (p.sq) { c.fillRect(p.x - p.r, p.y - p.r, p.r * 2, p.r * 2); } else { c.beginPath(); c.arc(p.x, p.y, p.r, 0, 7); c.fill(); } } });
     c.restore();
     requestAnimationFrame(tick);
   })();
@@ -116,9 +251,11 @@ function win(sim, msg) {
   const wb = document.getElementById('winbox');
   wb.innerHTML = '🎉 ' + msg + ' <b>+50 points!</b> Streak: ' + s.streak + ' · Level ' + Game.level() + ' · Badge earned: 🏅 ' + sim.title;
   wb.classList.add('show');
-  const c = ctxOf(); if (c) confetti(c, 360, 120);
-  const tip = document.getElementById('arjun-tip');
-  if (tip) tip.textContent = 'YES! You did it! ' + msg + ' I knew you would. Try another sim and keep the streak alive!';
+  const c = ctxOf(); if (c) { confetti(c, 360, 120); confetti(c, 200, 90); }
+  // the sim's guide jumps for joy, then settles back to idle
+  const ch = CHARACTERS[currentGuide] || CHARACTERS.arjun;
+  setGuide(currentGuide, 'cheer', ch.cheer + ' ' + msg + ' Try another sim and keep the streak alive!');
+  setTimeout(() => { if (current === sim) setGuide(currentGuide, 'idle'); }, 1800);
 }
 
 /* ---------- library / home ---------- */
@@ -134,18 +271,24 @@ function thumbSVG(sim) {
   };
   return '<svg viewBox="0 0 300 120" preserveAspectRatio="xMidYMid slice" aria-hidden="true">' + (scenes[sim.id] || '') + '</svg>';
 }
-function renderLibrary(filter, q) {
-  const grid = document.getElementById('library'); grid.innerHTML = '';
-  SIMS.filter(s => (filter === 'all' || s.subject === filter) && (!q || (s.title + ' ' + s.blurb).toLowerCase().includes(q)))
-    .forEach(s => {
-      const card = el('article', 'card');
-      card.innerHTML = '<div class="thumb">' + thumbSVG(s) + '</div><div class="card-body">' +
-        '<span class="tag ' + SUBJ[s.subject].cls + '">' + SUBJ[s.subject].label + ' · ' + s.grade + '</span>' +
-        '<h3>' + s.title + '</h3><p>' + s.blurb + '</p>' +
-        '<a class="open-btn" href="#/' + s.id + '">▶ Run</a></div>';
-      grid.appendChild(card);
-    });
+function renderCards(grid, list) {
+  grid.innerHTML = '';
+  list.forEach(s => {
+    const card = el('article', 'card');
+    card.innerHTML = '<div class="thumb">' + thumbSVG(s) + '</div><div class="card-body">' +
+      '<span class="tag ' + SUBJ[s.subject].cls + '">' + SUBJ[s.subject].label + ' · ' + s.grade + '</span>' +
+      '<h3>' + s.title + '</h3><p>' + s.blurb + '</p>' +
+      '<a class="open-btn" href="#/' + s.id + '">▶ Play</a></div>';
+    grid.appendChild(card);
+  });
   if (!grid.children.length) grid.innerHTML = '<p>No sims match that search. Try “cannon”, “pH” or “circle”.</p>';
+}
+function renderLibrary(filter, q) {
+  const list = SIMS.filter(s => (filter === 'all' || s.subject === filter) && (!q || (s.title + ' ' + s.blurb).toLowerCase().includes(q)));
+  const grid = document.getElementById('library'); if (grid) renderCards(grid, list);
+  const bg = document.getElementById('browse-grid'); if (bg) renderCards(bg, list);
+  const bc = document.getElementById('browse-count');
+  if (bc) bc.textContent = list.length + ' of ' + SIMS.length + ' simulations — Physics ' + SIMS.filter(x => x.subject === 'physics').length + ' · Chemistry ' + SIMS.filter(x => x.subject === 'chemistry').length + ' · Maths ' + SIMS.filter(x => x.subject === 'maths').length;
 }
 
 /* ---------- router & sim shell ---------- */
@@ -154,19 +297,43 @@ function stopLoop() { if (raf) cancelAnimationFrame(raf); raf = null; }
 function route() {
   stopLoop();
   const hash = location.hash || '#/';
+  const home = document.getElementById('view-home'), browse = document.getElementById('view-browse'), simv = document.getElementById('view-sim');
+  if (hash === '#/browse' || hash === '#browse') {
+    home.hidden = true; browse.hidden = false; simv.hidden = true; current = null; return;
+  }
   const id = hash.replace('#/', '').replace('#', '');
   const sim = SIMS.find(s => s.id === id);
-  document.getElementById('view-home').hidden = !!sim;
-  document.getElementById('view-sim').hidden = !sim;
+  home.hidden = !!sim; browse.hidden = true; simv.hidden = !sim;
   if (!sim) { current = null; return; }
   openSim(sim);
+}
+/* v4: sliders glide with easing instead of jumping, and get ◀ ▶ step buttons
+   (PhET's chunky step controls) — one tap moves exactly one step, smoothly. */
+function glideTo(inp, out, target, unit, oninput) {
+  const from = parseFloat(inp.value);
+  const t0 = (typeof performance !== 'undefined' && performance.now) ? performance.now() : Date.now();
+  const dur = 180;
+  const rafFn = (typeof requestAnimationFrame !== 'undefined') ? requestAnimationFrame : function (fn) { setTimeout(function () { fn((typeof performance !== 'undefined' && performance.now) ? performance.now() : Date.now()); }, 16); };
+  (function frame(now) {
+    const p = Math.min(1, (now - t0) / dur), e = 1 - Math.pow(1 - p, 3); // easeOutCubic
+    const v = from + (target - from) * e;
+    inp.value = String(Math.round(v * 100) / 100);
+    out.textContent = inp.value + ' ' + unit;
+    oninput(parseFloat(inp.value));
+    if (p < 1) rafFn(frame);
+  })((typeof performance !== 'undefined' && performance.now) ? performance.now() : Date.now());
 }
 function sliderRow(label, min, max, step, val, unit, oninput) {
   const d = el('div', 'ctl');
   d.innerHTML = '<label><span>' + label + '</span><output>' + val + ' ' + unit + '</output></label>' +
-    '<input type="range" min="' + min + '" max="' + max + '" step="' + step + '" value="' + val + '">';
+    '<div class="ctl-row"><button type="button" class="step-btn" aria-label="Decrease ' + label + '">◀</button>' +
+    '<input type="range" min="' + min + '" max="' + max + '" step="' + step + '" value="' + val + '">' +
+    '<button type="button" class="step-btn" aria-label="Increase ' + label + '">▶</button></div>';
   const inp = d.querySelector('input'), out = d.querySelector('output');
   inp.addEventListener('input', () => { out.textContent = inp.value + ' ' + unit; oninput(parseFloat(inp.value)); });
+  const btns = d.querySelectorAll('.step-btn');
+  if (btns[0]) btns[0].addEventListener('click', () => glideTo(inp, out, Math.max(min, parseFloat(inp.value) - step), unit, oninput));
+  if (btns[1]) btns[1].addEventListener('click', () => glideTo(inp, out, Math.min(max, parseFloat(inp.value) + step), unit, oninput));
   return d;
 }
 function checkRow(label, checked, onchg) {
@@ -184,34 +351,65 @@ function setReadouts(list) {
   });
 }
 function setTheory(html) { document.getElementById('theory').innerHTML = html; }
-function setTip(t) { const e = document.getElementById('arjun-tip'); if (e) e.textContent = t; }
-function modeTiles(sim, start) {
-  // PhET-style: big picture tiles, no instructions first — tap one, drop into play.
-  const stage = document.querySelector('.stage');
-  let overlay = document.getElementById('mode-overlay');
-  if (overlay) overlay.remove();
-  overlay = el('div', '');
-  overlay.id = 'mode-overlay';
-  overlay.style.cssText = 'display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin-bottom:10px';
+function setTip(t, mood) {
+  const e = document.getElementById('arjun-tip'); if (e) e.textContent = t;
+  if (mood) setGuide(currentGuide, mood); // guide reacts: 'think' tilts head, 'point' points at the slider
+}
+function renderSimTabs(sim) {
+  const tabs = document.getElementById('sim-tabs'); if (!tabs) return; tabs.innerHTML = '';
   sim.modes.forEach(m => {
-    const b = el('button', 'ghost-btn');
-    b.style.cssText = 'padding:16px 10px;font-size:16px;text-align:left';
-    b.innerHTML = '<b style="font-family:Georgia,serif;font-size:18px;display:block">' + m.label + '</b><span style="font-weight:400;font-size:13px;color:var(--ink-soft)">' + m.desc + '</span>';
-    b.addEventListener('click', () => { overlay.remove(); start(m.k); });
-    overlay.appendChild(b);
+    const b = el('button', '');
+    b.textContent = m.label;
+    b.setAttribute('aria-pressed', String(currentMode === m.k));
+    b.addEventListener('click', () => { pendingMode = m.k; openSim(sim); });
+    tabs.appendChild(b);
   });
-  stage.insertBefore(overlay, stage.firstChild);
+  const bb = document.getElementById('bb-name'); if (bb) bb.textContent = sim.title;
+}
+function modeTiles(sim, start) {
+  // PhET-style picture-tile home: big illustrated tiles, no instructions first.
+  const tiles = document.getElementById('sim-tiles');
+  const home = document.getElementById('sim-home'), play = document.getElementById('sim-play');
+  const enter = k => {
+    currentMode = k;
+    if (home) home.hidden = true;
+    if (play) play.hidden = false;
+    renderSimTabs(sim);
+    start(k);
+  };
+  if (pendingMode && sim.modes.some(m => m.k === pendingMode)) {
+    const pm = pendingMode; pendingMode = null; enter(pm); return;
+  }
+  if (home) home.hidden = false;
+  if (play) play.hidden = true;
+  currentMode = null; renderSimTabs(sim);
+  if (!tiles) { enter(sim.modes[0].k); return; }
+  tiles.innerHTML = '';
+  sim.modes.forEach(m => {
+    const b = el('button', 'mode-tile');
+    b.innerHTML = '<span class="tile-thumb">' + thumbSVG(sim) + '</span>' +
+      '<span class="tile-body"><h3>' + m.label + '</h3><p>' + m.desc + '</p></span>';
+    b.addEventListener('click', () => enter(m.k));
+    tiles.appendChild(b);
+  });
 }
 function openSim(sim) {
   current = sim;
+  currentGuide = sim.guide || 'arjun';
+  setGuide(currentGuide, 'idle');
+  stepFn = null; eraseFn = null; slowMode = false;
+  const sp = document.getElementById('btn-speed'); if (sp) { sp.textContent = 'Normal speed'; sp.setAttribute('aria-pressed', 'false'); }
+  const ht = document.getElementById('sim-home-title'); if (ht) ht.textContent = sim.title;
+  const hs = document.getElementById('sim-home-sub'); if (hs) hs.textContent = SUBJ[sim.subject].label + ' · ' + sim.grade + ' · ' + sim.blurb;
+  const htip = document.getElementById('sim-home-tip'); if (htip) htip.textContent = (CHARACTERS[currentGuide] || CHARACTERS.arjun).name + ': ' + sim.tip;
   document.getElementById('sim-title').textContent = sim.title;
   document.getElementById('sim-sub').textContent = SUBJ[sim.subject].label + ' · ' + sim.grade + ' · ' + sim.blurb;
   document.getElementById('challenge-text').textContent = sim.challenge;
   document.getElementById('winbox').classList.remove('show');
   document.getElementById('winbox').textContent = '';
   document.getElementById('controls').innerHTML = '';
-  setTip(sim.tip);
-  const old = document.getElementById('mode-overlay'); if (old) old.remove();
+  setGuide(currentGuide, 'idle');
+  setTip((CHARACTERS[currentGuide] || CHARACTERS.arjun).name + ': ' + sim.tip);
   document.getElementById('btn-play').textContent = '▶ Play';
   SIM_BUILDERS[sim.id](sim);
 }
@@ -229,16 +427,21 @@ function buildProjectile(sim) {
   }
   function draw() {
     const c = ctxOf(), s = scale();
-    // sky + ground, PhET-bright flat scene
+    // sky + ground, PhET-bright flat scene — sun with slow rays, drifting clouds
+    const tNow = nowSec();
     c.fillStyle = '#7ec8f7'; c.fillRect(0, 0, W, 300);
-    c.fillStyle = '#fff'; c.beginPath(); c.arc(600, 60, 26, 0, 7); c.fill();
+    c.fillStyle = '#ffd54f'; c.beginPath(); c.arc(620, 56, 26, 0, 7); c.fill();
+    c.strokeStyle = 'rgba(255,213,79,.8)'; c.lineWidth = 3;
+    for (let i = 0; i < 8; i++) { const a = tNow * 0.15 + i * Math.PI / 4; c.beginPath(); c.moveTo(620 + Math.cos(a) * 32, 56 + Math.sin(a) * 32); c.lineTo(620 + Math.cos(a) * 42, 56 + Math.sin(a) * 42); c.stroke(); }
+    drawClouds(c, tNow, W);
     c.fillStyle = '#4caf50'; c.fillRect(0, ground, W, H - ground);
     c.fillStyle = '#388e3c'; c.fillRect(0, ground, W, 6);
     // distance ruler
     c.fillStyle = '#26221a'; c.font = '12px sans-serif';
     for (let m = 0; m <= 90; m += 10) { const x = ox + m * s; c.fillRect(x, ground, 1, 8); c.fillText(m + ' m', x - 10, ground + 22); }
-    // target: red-white rings + flag
+    // target: red-white rings + flag (with a soft ground shadow for depth)
     const tx = ox + st.target * s;
+    drawShadow(c, ox, ground + 2, 30); drawShadow(c, tx, ground + 2, 18); drawShadow(c, tx + 44, ground + 2, 8);
     c.fillStyle = '#fff'; c.beginPath(); c.arc(tx, ground - 4, 16, 0, 7); c.fill();
     c.fillStyle = '#d32f2f'; c.beginPath(); c.arc(tx, ground - 4, 11, 0, 7); c.fill();
     c.fillStyle = '#fff'; c.beginPath(); c.arc(tx, ground - 4, 5, 0, 7); c.fill();
@@ -274,6 +477,10 @@ function buildProjectile(sim) {
       b.trail.forEach((p, i) => { const x = ox + p[0] * s, y = oy - p[1] * s; i ? c.lineTo(x, y) : c.moveTo(x, y); });
       c.stroke(); c.setLineDash([]);
       const bx = ox + b.x * s, by = oy - b.y * s;
+      // shadow shrinks as the pumpkin climbs — that is what makes it feel heavy
+      drawShadow(c, bx, ground + 2, 13 * Math.max(0.35, 1 - b.y / 70));
+      // fading trail dots behind the pumpkin
+      b.trail.slice(-14).forEach((p, i) => { c.fillStyle = 'rgba(255,152,0,' + (0.15 + i * 0.045) + ')'; c.beginPath(); c.arc(ox + p[0] * s, oy - p[1] * s, 3 + i * 0.25, 0, 7); c.fill(); });
       if (st.vectors) {
         const vx = b.vx, vy = b.vy, vm = Math.hypot(vx, vy) || 1;
         c.strokeStyle = '#2e7d32'; c.lineWidth = 3; c.beginPath(); c.moveTo(bx, by); c.lineTo(bx + vx / vm * 46, by - vy / vm * 46); c.stroke();
@@ -282,26 +489,39 @@ function buildProjectile(sim) {
       }
       c.fillStyle = '#ff9800'; c.beginPath(); c.arc(bx, by, 9, 0, 7); c.fill(); c.strokeStyle = '#7a4a00'; c.stroke();
     }
+    // impact dust: expanding, fading rings where the pumpkin landed
+    if (st.dustT) {
+      const age = nowSec() - st.dustT;
+      if (age < 0.8) {
+        const dx = ox + st.dustX * s;
+        c.strokeStyle = 'rgba(141,110,99,' + (0.7 * (1 - age / 0.8)) + ')'; c.lineWidth = 3;
+        c.beginPath(); c.arc(dx, ground - 4, 6 + age * 34, 0, 7); c.stroke();
+        c.beginPath(); c.arc(dx, ground - 4, 3 + age * 20, 0, 7); c.stroke();
+      }
+    }
     const p = ArjunaCalc.projectile(st.u, st.ang, st.g);
     setReadouts([['Range', fmt(p.R), 'm'], ['Max height', fmt(p.H), 'm'], ['Flight time', fmt(p.T), 's'], ['Target', fmt(st.target), 'm']]);
   }
   function step() {
     if (!st.playing) return;
-    const dt = 1 / 60, b = st.ball; if (!b) return;
+    const dt = (slowMode ? 0.5 : 1) / 60, b = st.ball; if (!b) return;
     let ax = 0, ay = -st.g;
     if (st.drag) { const k = 0.02, sp = Math.hypot(b.vx, b.vy); ax = -k * sp * b.vx; ay = -st.g - k * sp * b.vy; }
     b.vx += ax * dt; b.vy += ay * dt; b.x += b.vx * dt; b.y += b.vy * dt; st.t += dt;
     b.trail.push([b.x, Math.max(0, b.y)]);
     if (b.y <= 0) {
       b.y = 0; st.playing = false;
+      st.dustT = nowSec(); st.dustX = b.x; // impact dust burst
       document.getElementById('btn-play').textContent = '▶ Fire again';
       st.shots.push(b.trail.slice());
       const land = b.x, hit = Math.abs(land - st.target) <= 1;
       if (hit) win(sim, 'Bullseye! The pumpkin landed ' + fmt(land) + ' m — right on the target.');
-      else { Game.miss(); setTip(Math.abs(land - st.target) < 6 ? 'So close — ' + fmt(land) + ' m! Nudge the speed a little and fire again.' : 'It landed at ' + fmt(land) + ' m. The target is at ' + fmt(st.target) + ' m — change the angle or speed.'); }
+      else { Game.miss(); setTip(Math.abs(land - st.target) < 6 ? 'So close — ' + fmt(land) + ' m! Nudge the speed a little and fire again.' : 'It landed at ' + fmt(land) + ' m. The target is at ' + fmt(st.target) + ' m — change the angle or speed.', 'think'); }
     }
   }
   function loop() { step(); draw(); if (current === sim) raf = requestAnimationFrame(loop); }
+  stepFn = () => { if (!st.ball) { setTip('Fire once first, then Step moves the pumpkin one frame at a time.'); return; } const was = st.playing; st.playing = true; step(); st.playing = was; draw(); };
+  eraseFn = () => { st.shots = []; st.ball = null; st.playing = false; document.getElementById('btn-play').textContent = '▶ Fire'; draw(); setTip('Old arcs erased — fire again to compare fresh shots.'); };
   const ctl = document.getElementById('controls');
   ctl.appendChild(sliderRow('Launch angle', 5, 85, 1, st.ang, '°', v => { st.ang = v; }));
   ctl.appendChild(sliderRow('Initial speed', 5, 40, 1, st.u, 'm/s', v => { st.u = v; }));
@@ -318,7 +538,12 @@ function buildProjectile(sim) {
     const dx = x - ox, dy = (oy - 14) - y;
     if (Math.hypot(dx, dy) < 90) {
       const move = ev => { const mx = (ev.clientX - r.left) * 720 / r.width, my = (ev.clientY - r.top) * 420 / r.height; st.ang = Math.max(5, Math.min(85, Math.round(Math.atan2((oy - 14) - my, mx - ox) * 180 / Math.PI))); const inp = ctl.querySelectorAll('input[type=range]')[0]; inp.value = st.ang; inp.dispatchEvent(new Event('input')); };
-      const up = () => { removeEventListener('pointermove', move); removeEventListener('pointerup', up); };
+      // on release the barrel snaps to the nearest 5° with a smooth glide — no jitter
+      const up = () => { removeEventListener('pointermove', move); removeEventListener('pointerup', up);
+        const snapped = Math.max(5, Math.min(85, Math.round(st.ang / 5) * 5));
+        const inp = ctl.querySelectorAll('input[type=range]')[0], out = ctl.querySelectorAll('output')[0];
+        if (inp && out && snapped !== st.ang) glideTo(inp, out, snapped, '°', v => { st.ang = v; });
+      };
       addEventListener('pointermove', move); addEventListener('pointerup', up);
     }
   };
@@ -338,6 +563,9 @@ function buildPendulum(sim) {
     c.fillStyle = '#ffd54f'; c.fillRect(24, 30, 16, 300); c.strokeStyle = '#26221a'; c.strokeRect(24, 30, 16, 300);
     c.fillStyle = '#26221a'; c.font = '10px sans-serif';
     for (let i = 0; i <= 10; i++) { c.fillRect(24, 30 + i * 30, 8, 1); c.fillText((2 - i * 0.2).toFixed(1) + ' m', 44, 34 + i * 30); }
+    // wooden stand beam + soft sky
+    c.fillStyle = '#8d6e63'; c.fillRect(px - 110, 26, 220, 12);
+    c.fillStyle = '#8d6e63'; c.fillRect(px - 6, 38, 12, 8);
     // protractor arc
     c.strokeStyle = '#9e9e9e'; c.beginPath(); c.arc(px, py, 70, 0, Math.PI); c.stroke();
     // string + glossy blue bob labelled 1
@@ -346,6 +574,8 @@ function buildPendulum(sim) {
     c.fillStyle = '#3949ab'; c.beginPath(); c.arc(bx, by, 22, 0, 7); c.fill();
     c.fillStyle = 'rgba(255,255,255,.5)'; c.beginPath(); c.arc(bx - 7, by - 7, 7, 0, 7); c.fill();
     c.fillStyle = '#fff'; c.font = 'bold 16px Georgia'; c.textAlign = 'center'; c.fillText('1', bx, by + 6); c.textAlign = 'left';
+    // shadow under the bob — it slides as the bob swings, giving it weight
+    drawShadow(c, bx, py + st.L * scale + 30, 20 * Math.max(0.4, 1 - Math.abs(Math.sin(st.th)) * 0.4));
     c.fillStyle = '#26221a'; c.font = '13px sans-serif'; c.fillText('θ = ' + fmt(st.th * 180 / Math.PI, 1) + '°', px + 84, py + 10);
     // energy bars (Energy mode) or period trace (Lab mode)
     const T = ArjunaCalc.pendulumPeriod(st.L, st.g);
@@ -371,7 +601,7 @@ function buildPendulum(sim) {
   }
   function step() {
     if (!st.playing) return;
-    const dt = 1 / 60;
+    const dt = (slowMode ? 0.5 : 1) / 60;
     st.w += -(st.g / st.L) * Math.sin(st.th) * dt;
     if (st.friction) st.w *= 0.995; // friction bleeds energy into heat
     st.th += st.w * dt; st.t += dt;
@@ -383,6 +613,7 @@ function buildPendulum(sim) {
     }
   }
   function loop() { step(); draw(); if (current === sim) raf = requestAnimationFrame(loop); }
+  stepFn = () => { const was = st.playing; st.playing = true; step(); st.playing = was; draw(); };
   const ctl = document.getElementById('controls');
   ctl.appendChild(sliderRow('Length', 0.3, 2, 0.05, st.L, 'm', v => { st.L = v; }));
   ctl.appendChild(sliderRow('Gravity', 1.6, 25, 0.1, st.g, 'm/s²', v => { st.g = v; }));
@@ -433,9 +664,20 @@ function buildOhms(sim) {
     // resistor (top) — drag it to change resistance
     c.fillStyle = '#3949ab'; c.fillRect(330, 96, 60, 28); c.fillStyle = '#fff'; c.font = 'bold 12px sans-serif'; c.fillText(fmt(st.R, 1) + ' Ω', 338, 115);
     c.fillStyle = '#26221a'; c.font = '13px sans-serif'; c.fillText('Resistor — drag me', 330, 145);
-    // bulb (right) — brightness follows power
+    // bulb (right) — brightness follows power, with a warm radial glow
     const glow = Math.min(1, o.P / 40);
+    if (c.createRadialGradient) {
+      const g = c.createRadialGradient(600, 205, 4, 600, 205, 54);
+      g.addColorStop(0, 'rgba(255,213,79,' + (0.85 * glow) + ')'); g.addColorStop(1, 'rgba(255,213,79,0)');
+      c.fillStyle = g; c.beginPath(); c.arc(600, 205, 54, 0, 7); c.fill();
+    }
     c.fillStyle = 'rgba(255,213,79,' + glow + ')'; c.beginPath(); c.arc(600, 205, 34, 0, 7); c.fill();
+    // sparks dance off the filament when the current is big
+    if (o.I > 3) {
+      const ts = nowSec();
+      c.fillStyle = '#ff9800';
+      for (let i = 0; i < 4; i++) { const a = ts * 3 + i * 1.7; c.beginPath(); c.arc(600 + Math.cos(a) * (24 + (i % 2) * 8), 205 + Math.sin(a * 1.3) * 22, 2.4, 0, 7); c.fill(); }
+    }
     c.fillStyle = '#ffd54f'; c.beginPath(); c.arc(600, 205, 20, 0, 7); c.fill(); c.strokeStyle = '#26221a'; c.stroke();
     c.fillStyle = '#26221a'; c.font = '13px sans-serif'; c.fillText('Bulb', 585, 260);
     // electron dots — speed IS the current
@@ -499,7 +741,11 @@ function buildLens(sim) {
     // object candle (draggable)
     const ox = cx - st.u * pxPerCm, oh = st.h * 8;
     c.strokeStyle = '#c2410c'; c.lineWidth = 5; c.beginPath(); c.moveTo(ox, axis); c.lineTo(ox, axis - oh); c.stroke();
-    c.fillStyle = '#ff9800'; c.beginPath(); c.arc(ox, axis - oh - 8, 5, 0, 7); c.fill();
+    // flickering candle flame — it breathes, it is alive, not a diagram dot
+    const fl = nowSec(), fr = 5 + Math.sin(fl * 13) * 1.1 + Math.sin(fl * 29) * 0.6;
+    c.fillStyle = 'rgba(255,152,0,.28)'; c.beginPath(); c.arc(ox, axis - oh - 8, fr + 8, 0, 7); c.fill();
+    c.fillStyle = '#ff9800'; c.beginPath(); c.arc(ox, axis - oh - 8, fr, 0, 7); c.fill();
+    c.fillStyle = '#ffd54f'; c.beginPath(); c.arc(ox, axis - oh - 7, fr * 0.55, 0, 7); c.fill();
     c.fillStyle = '#26221a'; c.font = '13px sans-serif'; c.fillText('Object — drag me', ox - 40, axis + 40);
     // rays: parallel -> through F; centre straight; focal -> parallel
     const iy = axis - r.m * oh; // image tip y (m negative = inverted)
@@ -554,8 +800,11 @@ function buildTitration(sim) {
     c.fillStyle = '#fffdf4'; c.fillRect(0, 0, 720, 420);
     const pH = st.mode === 'lab' ? ArjunaCalc.titrationPH(25, 0.08, st.base, 0.1) : ArjunaCalc.ph(Math.pow(10, st.logH));
     if (st.mode === 'intro') {
-      // beaker with liquid coloured by pH + pH strip
+      // beaker with liquid coloured by pH + pH strip — bubbles rise through it
       c.fillStyle = phColor(pH); c.beginPath(); c.moveTo(240, 120); c.lineTo(240, 340); c.lineTo(480, 340); c.lineTo(480, 120); c.closePath(); c.fill();
+      const bt = nowSec();
+      c.fillStyle = 'rgba(255,255,255,.55)';
+      for (let i = 0; i < 6; i++) { const bx2 = 268 + i * 38, by2 = 330 - ((bt * 26 + i * 41) % 190); c.beginPath(); c.arc(bx2, by2, 3 + (i % 3), 0, 7); c.fill(); }
       c.strokeStyle = '#26221a'; c.lineWidth = 3; c.beginPath(); c.moveTo(240, 120); c.lineTo(240, 340); c.lineTo(480, 340); c.lineTo(480, 120); c.stroke();
       c.fillStyle = '#26221a'; c.font = 'bold 28px Georgia'; c.fillText('pH ' + fmt(pH, 2), 300, 250);
       for (let i = 0; i <= 14; i++) { c.fillStyle = phColor(i); c.fillRect(60 + i * 42, 60, 40, 18); c.fillStyle = '#26221a'; c.font = '11px sans-serif'; c.fillText(i, 74 + i * 42, 92); }
@@ -652,6 +901,9 @@ function buildUnitCircle(sim) {
     c.strokeStyle = '#2e7d32'; c.beginPath(); c.moveTo(px, py); c.lineTo(px, cy); c.stroke();
     c.strokeStyle = '#0f766e'; c.beginPath(); c.moveTo(cx, cy); c.lineTo(px, cy); c.stroke();
     c.fillStyle = '#c2410c'; c.beginPath(); c.arc(px, py, 9, 0, 7); c.fill();
+    // ghost points trail behind the moving point, so the spin leaves a trace
+    for (let k = 1; k <= 3; k++) { const gd = (st.deg - k * 9) * Math.PI / 180; c.fillStyle = 'rgba(194,65,12,' + (0.3 - k * 0.08) + ')'; c.beginPath(); c.arc(cx + Math.cos(gd) * R, cy - Math.sin(gd) * R, 6 - k, 0, 7); c.fill(); }
+    drawShadow(c, px, cy + R + 18, 10);
     c.fillStyle = '#26221a'; c.font = 'bold 15px Georgia'; c.fillText('θ = ' + fmt(st.deg, 0) + '°', cx - 40, cy + R + 30);
     // bars on the right + sine wave
     const bx = 460;
@@ -679,7 +931,12 @@ function buildUnitCircle(sim) {
     const r = canvas().getBoundingClientRect(), x = (e.clientX - r.left) * 720 / r.width, y = (e.clientY - r.top) * 420 / r.height;
     if (Math.hypot(x - 260, y - 210) < 160) {
       const move = ev => { const mx = (ev.clientX - r.left) * 720 / r.width, my = (ev.clientY - r.top) * 420 / r.height; let d = Math.atan2(210 - my, mx - 260) * 180 / Math.PI; if (d < 0) d += 360; st.deg = Math.round(d); st.won = false; const inp = ctl.querySelector('input[type=range]'); if (inp) { inp.value = st.deg; inp.dispatchEvent(new Event('input')); } };
-      const up = () => { removeEventListener('pointermove', move); removeEventListener('pointerup', up); };
+      // on release the angle snaps to the nearest 5° with a smooth glide
+      const up = () => { removeEventListener('pointermove', move); removeEventListener('pointerup', up);
+        const snapped = Math.round(st.deg / 5) * 5 % 360;
+        const inp = ctl.querySelector('input[type=range]'), out = ctl.querySelector('output');
+        if (inp && out && snapped !== st.deg) glideTo(inp, out, snapped, '°', v => { st.deg = v; st.won = false; });
+      };
       addEventListener('pointermove', move); addEventListener('pointerup', up);
     }
   };
@@ -735,7 +992,7 @@ const CARDS = [
   { q: 'Power in a circuit can also be written as…?', a: 'P = I²R and P = V²/R.' }
 ];
 const I18N = {
-  en: { hero_title: 'Learn science by playing it.', hero_lede: 'Physics, Chemistry and Maths you can touch — fire a cannon, swing a pendulum, wire a circuit. Built for Class 9–12, JEE and MHT CET, in the NCERT spirit of learning by doing.', hero_cta: 'Start Learning', daily_title: 'Today’s challenge' },
+  en: { hero_title: 'Play with simulations.', hero_lede: 'Physics, Chemistry and Maths you can touch — fire a cannon, swing a pendulum, wire a circuit. Built for Class 9–12, JEE and MHT CET, in the NCERT spirit of learning by doing.', hero_cta: 'Explore Our Sims', daily_title: 'Today’s challenge' },
   mr: { hero_title: 'विज्ञान खेळून शिका.', hero_lede: 'भौतिकशास्त्र, रसायनशास्त्र आणि गणित — तोफ डागा, लंबक हलवा, परिपथ जोडा. इयत्ता ९–१२, JEE आणि MHT CET साठी, NCERT च्या “करून शिका” भावनेने.', hero_cta: 'शिकायला सुरुवात करा', daily_title: 'आजचे आव्हान' },
   hi: { hero_title: 'विज्ञान को खेलकर सीखें।', hero_lede: 'भौतिकी, रसायन और गणित — तोप चलाएँ, लोलक झुलाएँ, परिपथ बनाएँ। कक्षा ९–१२, JEE और MHT CET के लिए, NCERT की “करके सीखो” भावना से।', hero_cta: 'सीखना शुरू करें', daily_title: 'आज की चुनौती' }
 };
@@ -778,8 +1035,48 @@ function setLang(lang) {
   document.querySelectorAll('.lang-btn').forEach(b => b.setAttribute('aria-pressed', String(b.dataset.lang === lang)));
   try { localStorage.setItem('arjun-lang', lang); } catch (e) {}
 }
+function renderBrowseLists() {
+  const sl = document.getElementById('subj-list'); if (!sl) return; sl.innerHTML = '';
+  Object.keys(SUBJ).forEach(k => {
+    const n = SIMS.filter(x => x.subject === k).length;
+    const li = el('li', '');
+    li.innerHTML = '<a href="#/browse" data-subj="' + k + '">' + SUBJ[k].label + '</a> <span class="count">(' + n + ' sim' + (n === 1 ? '' : 's') + ')</span>';
+    li.querySelector('a').addEventListener('click', () => { document.querySelectorAll('#view-browse .chip').forEach(c => c.setAttribute('aria-pressed', String(c.dataset.filter === k))); renderLibrary(k, ''); });
+    sl.appendChild(li);
+  });
+  const bp = document.getElementById('browse-paths'); if (!bp) return; bp.innerHTML = '';
+  PATHS.forEach(p => {
+    const li = el('li', '');
+    li.innerHTML = '<a href="#/' + p.sims[0] + '">' + p.cls + '</a> <span class="count">' + p.sims.length + ' sims</span>';
+    bp.appendChild(li);
+  });
+}
 if (typeof document !== 'undefined' && document.getElementById) {
-  renderPaths(); renderFormulas(); renderDaily(); renderLeader(); showCard();
+  renderPaths(); renderFormulas(); renderDaily(); renderLeader(); showCard(); renderBrowseLists(); renderCrew();
+  const heroSlot = document.getElementById('char-slot-hero');
+  if (heroSlot) heroSlot.innerHTML = characterSVG('arjun', 'idle');
+  const sb = document.getElementById('search-browse');
+  if (sb) sb.addEventListener('input', e => renderLibrary(document.querySelector('#view-browse .chip[aria-pressed="true"]')?.dataset.filter || 'all', e.target.value.trim().toLowerCase()));
+  document.querySelectorAll('#view-browse .chip').forEach(ch => ch.addEventListener('click', () => {
+    document.querySelectorAll('#view-browse .chip').forEach(c => c.setAttribute('aria-pressed', 'false'));
+    ch.setAttribute('aria-pressed', 'true'); renderLibrary(ch.dataset.filter, sb ? sb.value.trim().toLowerCase() : '');
+  }));
+  const stepBtn = document.getElementById('btn-step');
+  if (stepBtn) stepBtn.addEventListener('click', () => { if (typeof stepFn === 'function') stepFn(); else setTip('This sim updates live as you drag — use a slider or the Play button to move it.'); });
+  const eraseBtn = document.getElementById('btn-erase');
+  if (eraseBtn) eraseBtn.addEventListener('click', () => { if (typeof eraseFn === 'function') eraseFn(); else setTip('Nothing to erase here yet — fire or play first, then Erase clears the old results.'); });
+  const speedBtn = document.getElementById('btn-speed');
+  if (speedBtn) speedBtn.addEventListener('click', () => { slowMode = !slowMode; speedBtn.setAttribute('aria-pressed', String(slowMode)); speedBtn.textContent = slowMode ? 'Slow motion (½×)' : 'Normal speed'; });
+  const rulerBtn = document.getElementById('tool-ruler');
+  if (rulerBtn) rulerBtn.addEventListener('click', () => { const on = rulerBtn.getAttribute('aria-pressed') !== 'true'; rulerBtn.setAttribute('aria-pressed', String(on)); document.getElementById('ruler-strip').hidden = !on; });
+  const gridBtn = document.getElementById('tool-grid');
+  if (gridBtn) gridBtn.addEventListener('click', () => { const on = gridBtn.getAttribute('aria-pressed') !== 'true'; gridBtn.setAttribute('aria-pressed', String(on)); document.querySelector('.stage').classList.toggle('grid-on', on); });
+  const swBtn = document.getElementById('tool-stopwatch');
+  if (swBtn) swBtn.addEventListener('click', () => {
+    const on = swBtn.getAttribute('aria-pressed') !== 'true'; swBtn.setAttribute('aria-pressed', String(on));
+    if (on) { swStart = Date.now(); swTimer = setInterval(() => { const c = document.getElementById('tool-clock'); if (c) c.textContent = ((Date.now() - swStart) / 1000).toFixed(1) + ' s'; }, 100); }
+    else { clearInterval(swTimer); const c = document.getElementById('tool-clock'); if (c) c.textContent = '0.0 s'; }
+  });
   document.getElementById('flash-card').addEventListener('click', () => { cardFlipped = !cardFlipped; showCard(); });
   document.getElementById('flash-next').addEventListener('click', () => { cardIdx = (cardIdx + 1) % CARDS.length; cardFlipped = false; showCard(); });
   document.getElementById('flash-prev').addEventListener('click', () => { cardIdx = (cardIdx - 1 + CARDS.length) % CARDS.length; cardFlipped = false; showCard(); });

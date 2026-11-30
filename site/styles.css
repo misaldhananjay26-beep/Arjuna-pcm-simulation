@@ -146,3 +146,115 @@ footer b{color:var(--ink)}
 .socials a{color:var(--ink);font-weight:700}
 .credit{font-size:15px}
 @media (max-width:640px){ .hero-clean h1{font-size:36px} .hero-clean{padding-top:36px} }
+
+/* ---- v3: PhET-structure — illustrated banner, browse, picture tiles, toolbox, bottom bar ---- */
+.hero-banner{border:2px solid var(--ink);border-radius:var(--radius);overflow:hidden;box-shadow:var(--shadow);margin-top:18px}
+.hero-banner svg{display:block;width:100%;height:auto}
+.explore-btn{background:#1e3a8a;border-color:#1e3a8a;color:#fff}
+.explore-btn:hover{background:#c2410c;border-color:#c2410c}
+/* browse */
+.browse-head{padding:28px 0 4px}
+.browse-head h1{font-size:38px}
+.browse-layout{display:grid;grid-template-columns:220px 1fr;gap:20px;align-items:start;margin-top:14px}
+.browse-side{background:var(--card);border:2px solid var(--ink);border-radius:var(--radius);box-shadow:var(--shadow);padding:14px 16px;position:sticky;top:76px}
+.subj-list{list-style:none;margin:6px 0 0;padding:0}
+.subj-list li{margin:4px 0}
+.subj-list a{color:var(--ink);text-decoration:none;font-weight:600}
+.subj-list a:hover{color:var(--phys);text-decoration:underline}
+.subj-list .count{color:var(--ink-soft);font-weight:400;font-size:13px}
+/* picture-tile sim home */
+.sim-home-head{margin:18px 0 12px}
+.sim-home-head h1{font-size:36px}
+.tile-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:16px;margin:14px 0}
+.mode-tile{background:var(--card);border:3px solid var(--ink);border-radius:var(--radius);box-shadow:var(--shadow);overflow:hidden;padding:0;text-align:left;cursor:pointer}
+.mode-tile:hover{border-color:var(--accent);transform:translateY(-2px)}
+.mode-tile .tile-thumb{height:130px;border-bottom:2px solid var(--ink);overflow:hidden}
+.mode-tile .tile-thumb svg{width:100%;height:100%;display:block}
+.mode-tile .tile-body{padding:12px 14px 14px}
+.mode-tile h3{font-size:21px;margin-bottom:2px}
+.mode-tile p{font-size:14px;color:var(--ink-soft);margin:0}
+.sim-home-tip{margin:14px 0}
+/* toolbox + transport */
+.toolbox{display:flex;gap:8px;align-items:center;flex-wrap:wrap;background:#fff8dd;border:2px solid var(--ink);border-radius:10px;padding:8px 10px;margin:10px 0}
+.toolbox-label{font-weight:800;font-size:13px;letter-spacing:.1em;text-transform:uppercase}
+.tool-btn{border:1.5px solid var(--line-dark);background:var(--card);border-radius:999px;padding:6px 12px;font-weight:600}
+.tool-btn[aria-pressed=true]{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+.toolbox-note{font-size:13px;color:var(--ink-soft);margin-left:auto}
+.ruler-strip{background:#ffd54f;border:1.5px solid var(--ink);border-radius:8px;padding:5px 10px;font-size:13px;font-weight:700;margin-bottom:8px;overflow:hidden;white-space:nowrap}
+.stage.grid-on canvas{background-image:linear-gradient(#e7ddbc 1px,transparent 1px),linear-gradient(90deg,#e7ddbc 1px,transparent 1px);background-size:36px 36px}
+#btn-step{background:#1e40af;color:#fff;border-color:var(--ink)}
+#btn-erase{background:#ffd54f}
+#btn-reset{background:#f97316;color:#fff}
+#btn-speed[aria-pressed=true]{background:var(--ink);color:var(--paper)}
+/* cream control panel, chunky controls */
+.panel{background:#fdf3d0}
+.panel .panel{background:var(--card)}
+/* bottom bar, PhET-style: dark strip, Home / tabs / logo */
+.sim-bottombar{display:flex;align-items:center;gap:14px;background:#26221a;color:#fbf5e6;border-radius:10px;padding:10px 14px;margin-top:14px;flex-wrap:wrap}
+.sim-bottombar a{color:#fbf5e6;text-decoration:none;font-weight:700}
+.bb-name{font-family:Georgia,serif;font-weight:700}
+.bb-tabs{display:flex;gap:6px;flex-wrap:wrap;margin-left:auto}
+.bb-tabs button{background:transparent;color:#fbf5e6;border:1.5px solid #6b6353;border-radius:999px;padding:5px 12px;font-weight:600}
+.bb-tabs button[aria-pressed=true]{background:#fbf5e6;color:#26221a;border-color:#fbf5e6}
+.bb-logo{font-family:Georgia,serif;font-weight:700;letter-spacing:.06em}
+@media (max-width:820px){
+  .browse-layout{grid-template-columns:1fr}
+  .browse-side{position:static}
+  .sim-home-head h1{font-size:28px}
+  .browse-head h1{font-size:30px}
+}
+
+/* ---- v4: animated characters, richer scenes, buttery controls ----
+   Characters are original flat-vector SVG, animated with CSS + rAF.
+   No 3D, no Canva: light enough for low-cost phones, smooth at 60fps. */
+/* character slots + crew */
+.char-slot{display:inline-flex;flex:0 0 auto;width:64px;height:64px;align-items:center;justify-content:center}
+.char-slot svg{width:64px;height:64px}
+.hero-arjun .char-slot{width:110px;height:110px}
+.hero-arjun .char-slot svg{width:110px;height:110px}
+.crew{margin:44px 0 0;text-align:center}
+.crew h2{font-size:28px}
+.crew .sub{color:var(--ink-soft);max-width:620px;margin:6px auto 0}
+.crew-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px;margin-top:18px;text-align:left}
+.crew-card{background:var(--card);border:2px solid var(--ink);border-radius:var(--radius);box-shadow:var(--shadow);padding:14px;text-align:center}
+.crew-card .char-slot{width:96px;height:96px;margin:0 auto}
+.crew-card .char-slot svg{width:96px;height:96px}
+.crew-card h3{font-size:19px;margin:8px 0 2px}
+.crew-card .role{font-size:12px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--accent)}
+.crew-card p{font-size:13.5px;color:var(--ink-soft);margin:6px 0 8px}
+.crew-card a{font-weight:700;color:var(--phys);text-decoration:none}
+.crew-art{margin:20px auto 0;max-width:860px}
+.crew-art img{max-width:100%;height:auto;border:2px solid var(--ink);border-radius:var(--radius);box-shadow:var(--shadow);background:#fff}
+.crew-art figcaption{font-size:13.5px;color:var(--ink-soft);margin-top:8px;text-align:center}
+/* character animation: blink, bob, wave, cheer, think, point */
+.ch-bob{animation:ch-bob 2.6s ease-in-out infinite;transform-box:fill-box;transform-origin:50% 100%}
+@keyframes ch-bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-2.5px)}}
+.ch-eyes{animation:ch-blink 4.2s ease-in-out infinite;transform-box:fill-box;transform-origin:50% 50%}
+@keyframes ch-blink{0%,92%,100%{transform:scaleY(1)}95%{transform:scaleY(.08)}}
+.ch-arm{animation:ch-wave 2.2s ease-in-out infinite;transform-box:fill-box;transform-origin:12% 12%}
+@keyframes ch-wave{0%,100%{transform:rotate(0deg)}50%{transform:rotate(-24deg)}}
+.ch-head{transform-box:fill-box;transform-origin:50% 80%}
+.mood-think .ch-head{transform:rotate(-7deg)}
+.mood-think .ch-arm{animation:none;transform:rotate(38deg)}
+.mood-point .ch-arm{animation:none;transform:rotate(-72deg)}
+.mood-cheer{animation:ch-cheer .55s ease-out 2}
+@keyframes ch-cheer{0%{transform:translateY(0) scale(1)}35%{transform:translateY(-12px) scale(1.06)}70%{transform:translateY(0) scale(1)}100%{transform:translateY(-5px) scale(1.03)}}
+.mood-cheer .ch-arm{animation:ch-wave .45s ease-in-out infinite}
+.mood-cheer .ch-bob{animation:none}
+.char-svg{display:block}
+/* smooth controls: press feedback everywhere, gliding sliders */
+.big-play,.ghost-btn,.chip,.mode-tile,.open-btn,.play-cta,.tool-btn,.lang-btn,.step-btn{transition:transform .12s ease,filter .12s ease,background-color .12s ease}
+.big-play:active,.ghost-btn:active,.chip:active,.mode-tile:active,.open-btn:active,.play-cta:active,.tool-btn:active,.lang-btn:active,.step-btn:active{transform:scale(.94)}
+.big-play:hover,.ghost-btn:hover{filter:brightness(1.06)}
+.ctl-row{display:flex;gap:6px;align-items:center}
+.ctl-row input[type=range]{flex:1}
+.step-btn{flex:0 0 auto;width:34px;height:34px;border:2px solid var(--ink);border-radius:50%;background:var(--card);font-weight:800;font-size:15px;line-height:1;padding:0}
+.step-btn:hover{background:var(--ink);color:var(--paper)}
+input[type=range]{-webkit-appearance:none;appearance:none;height:8px;border-radius:999px;background:var(--line);outline-offset:4px}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;appearance:none;width:26px;height:26px;border-radius:50%;background:var(--ink);border:3px solid var(--card);box-shadow:0 1px 4px rgba(38,34,26,.4);cursor:grab}
+input[type=range]::-moz-range-thumb{width:22px;height:22px;border-radius:50%;background:var(--ink);border:3px solid var(--card);box-shadow:0 1px 4px rgba(38,34,26,.4);cursor:grab}
+input[type=range]:active::-webkit-slider-thumb{cursor:grabbing;transform:scale(1.15)}
+.stage canvas{box-shadow:inset 0 0 0 1px rgba(38,34,26,.06)}
+@media (prefers-reduced-motion:reduce){
+  .ch-bob,.ch-eyes,.ch-arm,.mood-cheer{animation:none}
+}
