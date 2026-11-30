@@ -122,3 +122,11 @@ Play-first principles are inspired by PhET Interactive Simulations
 feedback, old results persist). All code, art, text and the character Arjun
 are original Arjuna Enterprises work. No PhET code, assets, characters or
 text are used. PhET has no mascot/guide — Arjun is Arjuna's unique addition.
+
+## v5 (2026-11-30)
+- Projectile fixed: launch height slider 0–20 m + drag the cannon vertically, height ruler, gravity selector (Earth/Moon/Mars/Jupiter), draggable target, mass & air-drag controls. Physics now includes h: T=(u·sinθ+√((u·sinθ)²+2gh))/g, R=u·cosθ·T, Hmax=h+(u·sinθ)²/2g.
+- Verified: u=25, 45°, g=9.8, h=0 → R=63.78 m, H=15.94 m, T=3.61 s; h=10 → R=72.56 m, H=25.94 m, T=4.10 s.
+- 3D characters in code (low-poly canvas 3D, no Blender): Arjun, Priya, Kabir, Meera turn, wave and cheer on the home page; flat SVG crew remains in lite mode.
+- Web Audio sound effects (synthesised, no files): cannon boom + whoosh, landing thud, win chime, clicks, slider ticks, pendulum tick, correct ding. Mute/volume toggle in the bottom bar.
+- Library grew from 7 to 34 sims: + Kinematics, Laws of Motion, Work & Energy, Gravitation, Thermodynamics, Waves, Electrostatics, Magnetism, Mirrors, Spring SHM, Rotational Motion, AC, Mole Concept, Bohr Atom, Periodic Trends, Equilibrium, Kinetics, Electrochemistry, Alkanes, Trig Graphs, Complex Numbers, Matrices, Probability, Sequences, Derivatives, Integrals, Vectors.
+- Coverage section on the home page honestly lists built vs planned topics. Full syllabus is ~150 topics; 34 are built in this pass.
